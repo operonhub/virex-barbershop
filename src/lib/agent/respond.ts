@@ -10,6 +10,7 @@ import { readAgentConfig } from "./config"
 import { shouldHandOff } from "./handoff"
 import { createConversationQueue } from "./conversation-queue"
 import { isStaleMessage } from "./stale"
+import { isMediaPlaceholder, mediaLabel } from "./media"
 import { recentConversationHistory } from "./conversation-history"
 import type { AgentActionKind, Conversation } from "@/lib/domain/types"
 
@@ -41,10 +42,11 @@ export async function ingestInboxEvent(event: Extract<NormalizedEvent, { kind: "
     participantHandle: c.participantHandle,
   })
   const m = event.message
-  if (!m?.body) return null
+  // Sin texto (foto, audio, sticker): se guarda con una etiqueta para que se vea en la Bandeja.
+  const body = m?.body ?? (m?.direction === "inbound" ? mediaLabel(m.attachments) : null)
+  if (!m || !body) return null
 
   const inbound = m.direction === "inbound"
-  const body = m.body
 
   if (!inbound) {
     // Un mensaje saliente puede ser el ECO de algo que mandó el panel (el
@@ -64,7 +66,7 @@ export async function ingestInboxEvent(event: Extract<NormalizedEvent, { kind: "
     conversationId: conv.id,
     author: inbound ? "cliente" : "staff",
     staffId: null,
-    body: m.body,
+    body,
     sentAt: m.sentAt,
     action: null,
     actionRef: null,
@@ -118,7 +120,7 @@ async function respondNow(conversationId: string): Promise<{ ok: boolean; reason
 
   // Audio, foto o sticker llegan sin texto: la IA no tiene qué leer (y Gemini rechaza partes vacías con un 400).
   // Se le pide por favor que escriba; si insiste con otro mensaje sin texto, lo ve una persona.
-  if (!last.body.trim()) {
+  if (!last.body.trim() || isMediaPlaceholder(last.body)) {
     const alreadyAsked = thread.filter((m) => m.author === "ia").at(-1)?.body === ASK_TO_WRITE
     if (alreadyAsked) {
       const reason = "El cliente insiste con mensajes sin texto (audio, foto o sticker). Queda para una persona."
