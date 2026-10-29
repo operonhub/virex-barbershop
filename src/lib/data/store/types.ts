@@ -168,6 +168,9 @@ export interface Store {
   /** Devuelve null si el mensaje ya estaba (mismo externalId). */
   addMessage(message: NewMessage): Promise<{ id: string } | null>
 
+  /** WhatsApp no entregó un mensaje nuestro (aviso `message.failed`). Devuelve su conversación, o null si no es nuestro. */
+  markMessageFailed(externalIds: string[]): Promise<string | null>
+
   /** Anota el id que devolvió Zernio al enviar (para reconocer el eco del webhook). */
   setMessageExternalId(id: string, externalId: string): Promise<void>
 

@@ -31,6 +31,14 @@ import type { AgentActionKind, Conversation } from "@/lib/domain/types"
 
 const ASK_TO_WRITE = "Hola, por acá no puedo escuchar audios ni ver fotos. ¿Me lo podés escribir, por favor?"
 
+/** Motivo legible de un rechazo de WhatsApp, para la Bandeja. */
+export function deliveryFailureReason(error: unknown): string {
+  const e = (error ?? {}) as { code?: unknown; title?: unknown; message?: unknown }
+  if (e.code === 131042) return "WhatsApp no entregó la respuesta: falta configurar la facturación de la cuenta en Meta."
+  const detail = String(e.title ?? e.message ?? "").trim()
+  return `WhatsApp no entregó la respuesta${detail ? ` (${detail.slice(0, 80)})` : ""}. Escribile al cliente desde el celular.`
+}
+
 /** Guarda un evento del inbox. Devuelve la conversación si hay que responder. */
 export async function ingestInboxEvent(event: Extract<NormalizedEvent, { kind: "inbox" }>): Promise<string | null> {
   const c = event.conversation
@@ -42,6 +50,16 @@ export async function ingestInboxEvent(event: Extract<NormalizedEvent, { kind: "
     participantHandle: c.participantHandle,
   })
   const m = event.message
+  // WhatsApp rechazó un mensaje nuestro (el 29/10, Meta por la facturación de la cuenta): el aviso no
+  // trae texto y se descartaba, así que el panel lo mostraba como enviado. Se marca en rojo en la Bandeja.
+  const failedIds = [m?.platformMessageId, m?.externalId].filter((x): x is string => !!x)
+  if (event.eventType === "message.failed" && failedIds.length) {
+    const failedIn = await store().markMessageFailed(failedIds)
+    if (failedIn) {
+      await store().updateConversation(failedIn, { needsHuman: true, handoffReason: deliveryFailureReason(m?.error) })
+    }
+    return null
+  }
   // Sin texto (foto, audio, sticker): se guarda con una etiqueta para que se vea en la Bandeja.
   const body = m?.body ?? (m?.direction === "inbound" ? mediaLabel(m.attachments) : null)
   if (!m || !body) return null

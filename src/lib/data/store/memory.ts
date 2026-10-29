@@ -206,6 +206,11 @@ export const memoryStore: Store = {
     return { id }
   },
 
+  async markMessageFailed(externalIds) {
+    // La demo no guarda el estado de entrega: sólo dice de qué conversación era.
+    return state().messages.find((m) => externalIds.includes(m.id))?.conversationId ?? null
+  },
+
   async setMessageExternalId() {
     // La demo no manda por Zernio: no hay ecos que reconocer.
   },

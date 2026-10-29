@@ -22,6 +22,8 @@ export type DeliveryStatus = "pending" | "sent" | "delivered" | "read" | "failed
 
 export type NormalizedMessage = {
   externalId: string | null
+  /** Id de WhatsApp/Instagram (`wamid…`). Es el que guarda el panel al enviar: con él se cruza un rechazo. */
+  platformMessageId?: string | null
   direction: MessageDirection
   body: string | null
   attachments: unknown[] | null
@@ -140,6 +142,7 @@ function normalizeMessage(
 
   return {
     externalId: str(message.id),
+    platformMessageId: str(message.platformMessageId),
     direction: directionOf(message.direction),
     body: str(message.text),
     attachments: attachments && attachments.length > 0 ? attachments : null,

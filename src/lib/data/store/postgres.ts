@@ -552,6 +552,12 @@ export const postgresStore: Store = {
         counted_cash = excluded.counted_cash, closed_at = excluded.closed_at, notes = excluded.notes`
   },
 
+  async markMessageFailed(externalIds) {
+    const sql = sqlClient()
+    const rows = await sql`update messages set delivery_status = 'failed' where zernio_id = any(${externalIds}) returning conversation_id`
+    return rows.length ? (rows[0].conversation_id as string) : null
+  },
+
   async setMessageExternalId(id, externalId) {
     const sql = sqlClient()
     // Si el eco del webhook ya lo guardó con ese id, no se pisa.
