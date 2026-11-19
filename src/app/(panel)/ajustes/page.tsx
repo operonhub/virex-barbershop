@@ -7,6 +7,7 @@ import { db, now, store } from "@/lib/data/repo"
 import { ServicesEditor } from "@/components/settings/services-editor"
 import { TeamEditor } from "@/components/settings/team-editor"
 import { FixedSlotsEditor } from "@/components/settings/fixed-slots-editor"
+import { ShopHoursForm } from "@/components/settings/shop-hours-form"
 import { SlotStepForm } from "@/components/settings/slot-step-form"
 import { ShopSettingsForm } from "@/components/settings/shop-settings-form"
 import { DepositSettingsForm } from "@/components/settings/deposit-settings-form"
@@ -68,10 +69,12 @@ export default async function AjustesPage({ searchParams }: PageProps<"/ajustes"
             <Panel title="El local">
               <dl className="grid gap-4 text-[14px] sm:grid-cols-2">
                 <Item label="Dirección" value={BRAND.address} />
-                <Item label="Horario" value={`Martes a sábado, ${BRAND.openingHours.open} a ${BRAND.openingHours.close}`} />
                 <Item label="Instagram" value={`@${BRAND.instagram}`} />
                 <Item label="Zona horaria" value="Argentina (UTC−3)" />
               </dl>
+            </Panel>
+            <Panel title="Horario del local">
+              <ShopHoursForm value={s.shopSettings.hours} />
             </Panel>
             <Panel title="Horarios que se ofrecen">
               <SlotStepForm value={s.shopSettings.slotStepMin} />

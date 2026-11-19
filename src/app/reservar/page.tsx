@@ -1,3 +1,5 @@
+import { describeShopHours } from "@/lib/domain/hours"
+import { ShopHoursSync } from "@/components/shell/shop-hours-sync"
 import { VirexMark } from "@/components/brand/virex-mark"
 import { OperonBadge } from "@/components/brand/operon-badge"
 import { BookingFlow } from "@/components/booking/booking-flow"
@@ -54,19 +56,21 @@ export default async function ReservarPage() {
           <p className="eyebrow mt-2 tracking-[0.34em]">Barbershop</p>
           <p className="mt-4 text-[14px] text-ivory-2">{BRAND.tagline} ✦</p>
           <p className="mt-1 text-[12.5px] text-ivory-3">
-            {BRAND.address} · Mar a Sáb {BRAND.openingHours.open}–{BRAND.openingHours.close}
+            {BRAND.address} · <span className="inline-block first-letter:uppercase">{describeShopHours(s.shopSettings.hours)}</span>
           </p>
         </div>
       </header>
       <main className="flex-1 pt-8">
-        <BookingFlow
+        <ShopHoursSync hours={s.shopSettings.hours}>
+          <BookingFlow
           services={s.services}
           staff={s.staff}
           busy={busy}
           now={n.toISOString()}
           stepMin={s.shopSettings.slotStepMin}
           deposit={s.shopSettings.depositEnabled ? { amount: s.shopSettings.depositAmount, holdMin: s.shopSettings.depositHoldMin } : null}
-        />
+          />
+        </ShopHoursSync>
       </main>
       <footer className="flex justify-center py-6">
         <OperonBadge />

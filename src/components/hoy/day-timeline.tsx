@@ -1,7 +1,7 @@
 "use client"
 
+import { shopHours } from "@/lib/domain/hours"
 import Link from "next/link"
-import { BRAND } from "@/config/brand"
 import { hm, hmToMinutes, minutesOfDay, minutesToHm } from "@/lib/time"
 import { offHoursFor } from "@/lib/domain/slots"
 import { cn } from "@/lib/utils"
@@ -33,8 +33,8 @@ export function DayTimeline({
   now: string
   day: string
 }) {
-  const open = hmToMinutes(BRAND.openingHours.open)
-  const close = hmToMinutes(BRAND.openingHours.close)
+  const open = hmToMinutes(shopHours().open)
+  const close = hmToMinutes(shopHours().close)
   const span = close - open
   const pos = (m: number) => `${((m - open) / span) * 100}%`
   const nowMin = minutesOfDay(now)

@@ -13,7 +13,7 @@ await db.exec(`
   create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
   create role anon; create role authenticated;
 `)
-for (const f of ["0001_core.sql", "0002_operacion.sql", "0003_endurecer.sql", "0004_cierre_de_caja.sql", "0005_turnos_fijos.sql", "0006_historial.sql", "0007_intervalo_de_horarios.sql", "0008_vales_y_semana.sql", "0009_scope_inbox_ids.sql", "0010_remove_global_inbox_uniques.sql"]) {
+for (const f of ["0001_core.sql", "0002_operacion.sql", "0003_endurecer.sql", "0004_cierre_de_caja.sql", "0005_turnos_fijos.sql", "0006_historial.sql", "0007_intervalo_de_horarios.sql", "0008_vales_y_semana.sql", "0009_scope_inbox_ids.sql", "0010_remove_global_inbox_uniques.sql", "0011_horario_del_local.sql"]) {
   await db.exec(readFileSync(`supabase/migrations/${f}`, "utf8"))
   console.log(`✓ ${f} aplicada`)
 }
@@ -115,4 +115,15 @@ try {
   await db.query(`insert into messages (conversation_id, zernio_id, author, body) values ($1,'collision-message','cliente','duplicado A')`, [inboxA])
   console.log("✗ ERROR: aceptó dos veces un mensaje del mismo chat"); process.exit(1)
 } catch { console.log("✓ aisló ids repetidos entre cuentas y deduplicó dentro del mismo chat") }
+
+// 0011: el horario del local arranca como siempre y acepta abrir a las 9 o las 24 horas.
+const [hours] = (await db.query(`select open_days, open_time, close_time from shop_settings where id = 1`)).rows
+if (hours.open_time !== "11:00" || hours.close_time !== "20:00") { console.log("✗ ERROR: el horario no arrancó en 11 a 20"); process.exit(1) }
+await db.query(`update shop_settings set open_days = '{0,1,2,3,4,5,6}', open_time = '00:00', close_time = '24:00' where id = 1`)
+await db.query(`update shop_settings set open_days = '{2,3,4,5,6}', open_time = '09:00', close_time = '20:00' where id = 1`)
+console.log("✓ aceptó abrir a las 9 y las 24 horas")
+try { await db.query(`update shop_settings set open_time = '21:00', close_time = '09:00' where id = 1`); console.log("✗ ERROR: aceptó cerrar antes de abrir"); process.exit(1) }
+catch { console.log("✓ rechazó cerrar antes de abrir") }
+try { await db.query(`update shop_settings set open_days = '{}' where id = 1`); console.log("✗ ERROR: aceptó un local sin días"); process.exit(1) }
+catch { console.log("✓ rechazó un local sin días") }
 await db.close()

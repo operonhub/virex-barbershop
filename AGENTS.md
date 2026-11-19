@@ -105,7 +105,8 @@ supabase/migrations/        0001 esquema + RLS + EXCLUDE · 0002 horarios por ba
                             reglas en `src/lib/import/historial.ts`; las tarjetas de fidelidad de
                             cartón se cargaron con `scripts/importar-tarjetas.mjs` como sellos de
                             $0 marcados `imported`, porque la fidelidad se deriva de los cobros) · 0007 intervalo de horarios
-                            (`shop_settings.slot_step_min`: 30, 45 o 60).
+                            (`shop_settings.slot_step_min`: 30, 45 o 60). · 0011 horario del local editable
+                            (`shop_settings.open_days/open_time/close_time`; `domain/hours.ts`).
 supabase/seed.sql           Datos reales (barberos, servicios, horarios, reglas del agente). Idempotente.
 public/intro-boot.js        Decide antes del primer pintado si corre la intro.
 ```
@@ -146,6 +147,10 @@ public/intro-boot.js        Decide antes del primer pintado si corre la intro.
 
 ## Reglas de negocio que no se rompen
 
+- **Horario del local editable** (Ajustes → Local, cualquier día de 00:00 a 24:00): se lee con
+  `shopHours()` de `domain/hours.ts`, nunca de `BRAND.openingHours` (que es sólo el valor por
+  defecto). En el servidor lo carga `db()`; en el navegador, `ShopHoursSync` (layout del panel y
+  `/reservar`). No guardarlo en una constante del módulo: cambia sin redeploy.
 - **Un solo cálculo de horarios libres:** `freeSlots` / `freeSlotsAnyStaff` en
   `lib/domain/slots.ts`. Lo usan el agente, el diálogo de nuevo turno y la reserva web. No
   duplicar esa lógica en ningún componente. Respeta el **horario propio de cada barbero**

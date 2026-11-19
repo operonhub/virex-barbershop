@@ -1,3 +1,4 @@
+import type { ShopHours } from "./hours"
 /**
  * Modelo de dominio de Virex. Espeja las tablas de
  * `supabase/migrations/0001_core.sql` en camelCase.
@@ -51,6 +52,8 @@ export interface ShopSettings {
   remindersEnabled: boolean
   /** Cada cuántos minutos se ofrece un horario (30, 45 o 60). La duración de cada turno es la del servicio. */
   slotStepMin: number
+  /** Días y horario del local (Ajustes → Local). Ver `domain/hours.ts`. */
+  hours: ShopHours
 }
 
 /** Cierre de caja de un día (uno por día; corregir lo actualiza). */

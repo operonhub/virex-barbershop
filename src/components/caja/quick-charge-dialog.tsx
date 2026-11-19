@@ -1,5 +1,6 @@
 "use client"
 
+import { shopHours } from "@/lib/domain/hours"
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Banknote, CreditCard, Landmark, QrCode, Search, Sparkles, UserPlus, Wallet } from "lucide-react"
@@ -30,7 +31,7 @@ const durationChoices = (serviceMin: number) => [...new Set([30, 45, 60, 90, ser
 function defaultStartedAt(durationMin: number) {
   const [h, m] = hm(new Date()).split(":").map(Number)
   const t = Math.floor((h * 60 + m - durationMin) / 5) * 5
-  return minutesToHm(Math.min(Math.max(t, hmToMinutes(BRAND.openingHours.open)), hmToMinutes(BRAND.openingHours.close) - 5))
+  return minutesToHm(Math.min(Math.max(t, hmToMinutes(shopHours().open)), hmToMinutes(shopHours().close) - 5))
 }
 
 type Step = "cliente" | "cobro"
@@ -266,7 +267,7 @@ export function QuickChargeDialog({
                 >
                   Empezó a las…
                 </button>
-                {startedAt !== null && <TimeSelect value={startedAt} onChange={setStartedAt} label="Hora en que empezó" to={minutesToHm(hmToMinutes(BRAND.openingHours.close) - 5)} className="h-10" />}
+                {startedAt !== null && <TimeSelect value={startedAt} onChange={setStartedAt} label="Hora en que empezó" to={minutesToHm(hmToMinutes(shopHours().close) - 5)} className="h-10" />}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-[12.5px] text-ivory-2">Duró</span>

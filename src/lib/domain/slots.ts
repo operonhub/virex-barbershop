@@ -1,3 +1,4 @@
+import { shopHours } from "./hours"
 import { BRAND } from "@/config/brand"
 import { at, hmToMinutes, minutesOfDay, minutesToHm, dayKey, weekday } from "@/lib/time"
 import type { Appointment, Service, Staff } from "./types"
@@ -38,8 +39,8 @@ export interface SlotQuery {
  * siempre dentro del horario del local.
  */
 export function shiftsFor(staff: Pick<Staff, "schedule">, day: string): [number, number][] {
-  const shopOpen = hmToMinutes(BRAND.openingHours.open)
-  const shopClose = hmToMinutes(BRAND.openingHours.close)
+  const shopOpen = hmToMinutes(shopHours().open)
+  const shopClose = hmToMinutes(shopHours().close)
   if (!staff.schedule) return [[shopOpen, shopClose]]
   const wd = weekday(day)
   return staff.schedule
@@ -56,8 +57,8 @@ export function shiftsFor(staff: Pick<Staff, "schedule">, day: string): [number,
  * atiende" no se confunde con uno libre.
  */
 export function offHoursFor(staff: Pick<Staff, "schedule">, day: string): [number, number][] {
-  const open = hmToMinutes(BRAND.openingHours.open)
-  const close = hmToMinutes(BRAND.openingHours.close)
+  const open = hmToMinutes(shopHours().open)
+  const close = hmToMinutes(shopHours().close)
   const off: [number, number][] = []
   let cursor = open
   for (const [a, b] of shiftsFor(staff, day)) {
@@ -83,7 +84,7 @@ export function worksOn(staff: Pick<Staff, "schedule" | "timeOff">, day: string)
 }
 
 export function isOpen(day: string): boolean {
-  return (BRAND.openingHours.days as readonly number[]).includes(weekday(day))
+  return shopHours().days.includes(weekday(day))
 }
 
 export function freeSlots({
@@ -164,13 +165,13 @@ export function checkManualBooking(q: ManualBookingQuery): ManualBookingCheck {
   if (!isOpen(day)) return { ok: false, error: "El local está cerrado ese día." }
   if (staff.skipsServiceIds.includes(service.id)) return { ok: false, error: `${staff.name} no hace este servicio.` }
 
-  const shopOpen = hmToMinutes(BRAND.openingHours.open)
-  const shopClose = hmToMinutes(BRAND.openingHours.close)
+  const shopOpen = hmToMinutes(shopHours().open)
+  const shopClose = hmToMinutes(shopHours().close)
   const start = hmToMinutes(time)
   const end = start + durationMin
   if (!(durationMin > 0)) return { ok: false, error: "La duración tiene que ser mayor a cero." }
   if (start < shopOpen || end > shopClose) {
-    return { ok: false, error: `Ese turno queda fuera del horario del local (${BRAND.openingHours.open} a ${BRAND.openingHours.close}).` }
+    return { ok: false, error: `Ese turno queda fuera del horario del local (${shopHours().open} a ${shopHours().close}).` }
   }
   const today = dayKey(now)
   if (!allowPast && (day < today || (day === today && start < minutesOfDay(now) - pastGraceMin))) return { ok: false, error: "Ese horario ya pasó." }
@@ -269,7 +270,7 @@ export function occupancy(appointments: Appointment[], staffCount: number, days:
   const capacity =
     openDays.length *
     staffCount *
-    (hmToMinutes(BRAND.openingHours.close) - hmToMinutes(BRAND.openingHours.open))
+    (hmToMinutes(shopHours().close) - hmToMinutes(shopHours().open))
   if (capacity === 0) return 0
   const booked = appointments
     .filter((a) => BLOCKING.has(a.status) && openDays.includes(dayKey(a.startsAt)))
@@ -304,8 +305,8 @@ export function placeFinishedWalkIn(q: {
   const day = dayKey(now)
   if (!isOpen(day)) return null
   const nowMs = Math.floor(now.getTime() / MIN) * MIN
-  const open = at(day, BRAND.openingHours.open).getTime()
-  const close = at(day, BRAND.openingHours.close).getTime()
+  const open = at(day, shopHours().open).getTime()
+  const close = at(day, shopHours().close).getTime()
   const to = Math.min(nowMs, close)
   const from = Math.max(nowMs - lookbackMin * MIN, open)
   if (to - from < minGapMin * MIN) return null

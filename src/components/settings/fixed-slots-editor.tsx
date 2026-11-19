@@ -1,12 +1,12 @@
 "use client"
 
+import { shopHours } from "@/lib/domain/hours"
 import { useState, useTransition } from "react"
 import { Pencil, Pin, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
-import { BRAND } from "@/config/brand"
 import { removeFixedSlot, saveFixedSlot } from "@/lib/data/settings-actions"
 import { formatDayShort, hmToMinutes, minutesToHm, WEEKDAY_SHORT } from "@/lib/time"
 import { TimeSelect } from "@/components/forms/time-select"
@@ -15,9 +15,9 @@ import type { FixedSlot, Staff } from "@/lib/domain/types"
 import { Choice } from "./services-editor"
 
 /** Días que abre el local, empezando por el martes (no por el domingo). */
-const OPEN_DAYS = [...BRAND.openingHours.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
-const SHOP_OPEN = hmToMinutes(BRAND.openingHours.open)
-const SHOP_CLOSE = hmToMinutes(BRAND.openingHours.close)
+const OPEN_DAYS = () => [...shopHours().days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+const SHOP_OPEN = () => hmToMinutes(shopHours().open)
+const SHOP_CLOSE = () => hmToMinutes(shopHours().close)
 const dayOrder = (wd: number) => (wd + 6) % 7
 
 function sortSlots(a: FixedSlot, b: FixedSlot) {
@@ -51,7 +51,7 @@ export function FixedSlotsEditor({ staff, slots, today }: { staff: Staff[]; slot
             <header className="flex items-center gap-3 px-5 pt-4 pb-3">
               <span className="grid size-9 place-items-center rounded-full bg-surface-3 text-[13px] font-semibold text-ivory">{m.name[0]}</span>
               <span className="min-w-0 flex-1 text-[14px] font-medium text-ivory">{m.name}</span>
-              <Button variant="ghost" size="sm" onClick={() => setEditing({ staffId: m.id, weekday: OPEN_DAYS[0], onDate: null, start: "18:00", end: "19:00", active: true })}>
+              <Button variant="ghost" size="sm" onClick={() => setEditing({ staffId: m.id, weekday: OPEN_DAYS()[0], onDate: null, start: "18:00", end: "19:00", active: true })}>
                 <Plus /> Agregar
               </Button>
             </header>
@@ -137,7 +137,7 @@ function SlotRow({ slot, onEdit }: { slot: FixedSlot; onEdit: () => void }) {
 function SlotDialog({ slot, staff, today, onClose }: { slot: Partial<FixedSlot>; staff: Staff[]; today: string; onClose: () => void }) {
   const [staffId, setStaffId] = useState(slot.staffId ?? staff[0]?.id ?? "")
   const [repeat, setRepeat] = useState<"weekly" | "once">(slot.onDate ? "once" : "weekly")
-  const [weekday, setWeekday] = useState(slot.weekday ?? OPEN_DAYS[0])
+  const [weekday, setWeekday] = useState(slot.weekday ?? OPEN_DAYS()[0])
   const [onDate, setOnDate] = useState(slot.onDate ?? today)
   const [start, setStart] = useState(slot.start ?? "18:00")
   const [end, setEnd] = useState(slot.end ?? "19:00")
@@ -149,7 +149,7 @@ function SlotDialog({ slot, staff, today, onClose }: { slot: Partial<FixedSlot>;
   function changeStart(v: string) {
     const span = duration > 0 ? duration : 60
     setStart(v)
-    setEnd(minutesToHm(Math.min(hmToMinutes(v) + span, SHOP_CLOSE)))
+    setEnd(minutesToHm(Math.min(hmToMinutes(v) + span, SHOP_CLOSE())))
   }
 
   function submit() {
@@ -205,7 +205,7 @@ function SlotDialog({ slot, staff, today, onClose }: { slot: Partial<FixedSlot>;
             <fieldset>
               <legend className="mb-1.5 text-[12.5px] text-ivory-2">Día</legend>
               <div className="grid grid-cols-5 gap-1.5">
-                {OPEN_DAYS.map((wd) => (
+                {OPEN_DAYS().map((wd) => (
                   <Choice key={wd} active={weekday === wd} onClick={() => setWeekday(wd)}>
                     {WEEKDAY_SHORT[wd]}
                   </Choice>
@@ -228,9 +228,9 @@ function SlotDialog({ slot, staff, today, onClose }: { slot: Partial<FixedSlot>;
           <div>
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-ivory-3">
               De
-              <TimeSelect value={start} onChange={changeStart} label="Desde" to={minutesToHm(SHOP_CLOSE - 5)} className="h-10" />
+              <TimeSelect value={start} onChange={changeStart} label="Desde" to={minutesToHm(SHOP_CLOSE() - 5)} className="h-10" />
               a
-              <TimeSelect value={end} onChange={setEnd} label="Hasta" from={minutesToHm(SHOP_OPEN + 5)} className="h-10" />
+              <TimeSelect value={end} onChange={setEnd} label="Hasta" from={minutesToHm(SHOP_OPEN() + 5)} className="h-10" />
               {duration > 0 && <span className="num text-ivory-2">· {duration} min</span>}
             </div>
             {duration <= 0 && <p className="mt-1.5 text-[12px] text-danger">El fin tiene que ser después del inicio.</p>}

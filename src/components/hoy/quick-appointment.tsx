@@ -1,26 +1,26 @@
 "use client"
 
+import { shopHours } from "@/lib/domain/hours"
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { TimeSelect } from "@/components/forms/time-select"
-import { BRAND } from "@/config/brand"
 import { quickAppointment } from "@/lib/data/actions"
 import { formatARS } from "@/lib/money"
 import { hm, hmToMinutes, minutesToHm } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import type { Client, Service, Staff } from "@/lib/domain/types"
 
-const SHOP_OPEN = hmToMinutes(BRAND.openingHours.open)
-const SHOP_CLOSE = hmToMinutes(BRAND.openingHours.close)
+const SHOP_OPEN = () => hmToMinutes(shopHours().open)
+const SHOP_CLOSE = () => hmToMinutes(shopHours().close)
 
 /** La próxima hora de 5 en 5 desde ahora, dentro del horario del local. */
 function nextFiveMinutes() {
   const [h, m] = hm(new Date()).split(":").map(Number)
   const t = Math.ceil((h * 60 + m) / 5) * 5
-  return minutesToHm(Math.min(Math.max(t, SHOP_OPEN), SHOP_CLOSE - 5))
+  return minutesToHm(Math.min(Math.max(t, SHOP_OPEN()), SHOP_CLOSE() - 5))
 }
 
 /** Duraciones para elegir: las comunes, más la del servicio si es otra. */
@@ -191,7 +191,7 @@ export function QuickAppointmentButton({ staff, services, clients }: { staff: St
                 <button type="button" aria-pressed={atTime !== null} onClick={() => setAtTime(atTime ?? nextFiveMinutes())} className={cn(chip(atTime !== null), "h-10 px-4")}>
                   A una hora
                 </button>
-                {atTime !== null && <TimeSelect value={atTime} onChange={setAtTime} label="Hora de hoy" to={minutesToHm(SHOP_CLOSE - 5)} className="h-10" />}
+                {atTime !== null && <TimeSelect value={atTime} onChange={setAtTime} label="Hora de hoy" to={minutesToHm(SHOP_CLOSE() - 5)} className="h-10" />}
               </div>
               <p className="mt-1.5 text-[12px] text-ivory-3">
                 {atTime === null ? "Si el barbero está con alguien, queda a continuación." : `Hoy, de ${atTime} a ${minutesToHm(hmToMinutes(atTime) + duration)}.`}

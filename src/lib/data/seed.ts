@@ -1,3 +1,4 @@
+import { DEFAULT_SHOP_HOURS } from "@/lib/domain/hours"
 import { BRAND } from "@/config/brand"
 import { freeSlots, isOpen } from "@/lib/domain/slots"
 import { loyaltyStatus } from "@/lib/domain/loyalty"
@@ -653,7 +654,7 @@ export function buildDemo(real = new Date()): DemoState {
     conversations,
     messages,
     agentEvents,
-    shopSettings: { openingCash: 20000, depositEnabled: false, depositAmount: 0, depositHoldMin: 15, remindersEnabled: false, slotStepMin: 60 },
+    shopSettings: { openingCash: 20000, depositEnabled: false, depositAmount: 0, depositHoldMin: 15, remindersEnabled: false, slotStepMin: 60, hours: DEFAULT_SHOP_HOURS },
     timeOff: [],
     fixedSlots: [],
     cashClosures: [],

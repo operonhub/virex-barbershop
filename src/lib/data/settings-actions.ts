@@ -1,9 +1,9 @@
 "use server"
 
+import { checkShopHours, shopHours, type ShopHours } from "@/lib/domain/hours"
 import { revalidatePath } from "next/cache"
 import { assertPanelSession } from "@/lib/auth/guard"
-import { BRAND } from "@/config/brand"
-import { at, dayKey, hmToMinutes, minutesOfDay } from "@/lib/time"
+import { at, dayKey, hm, hmToMinutes, minutesOfDay, weekday } from "@/lib/time"
 import { normalizeShifts } from "@/lib/domain/schedule"
 import { fixedSlotsClash } from "@/lib/domain/fixed-slots"
 import { db, now, store } from "./repo"
@@ -15,7 +15,7 @@ import type { ServiceCategory, WorkShift } from "@/lib/domain/types"
  * mensaje siguiente, un franco saca a ese barbero de los horarios ofrecidos.
  */
 
-type Result = { ok: true } | { ok: false; error: string }
+type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string }
 
 const refresh = () => revalidatePath("/", "layout")
 const HHMM = /^\d{2}:\d{2}$/
@@ -175,19 +175,19 @@ export async function saveFixedSlot(input: {
   const a = hmToMinutes(input.start)
   const b = hmToMinutes(input.end)
   if (b <= a) return { ok: false, error: "La hora de fin tiene que ser después de la de inicio." }
-  if (a < hmToMinutes(BRAND.openingHours.open) || b > hmToMinutes(BRAND.openingHours.close)) {
-    return { ok: false, error: `El local abre de ${BRAND.openingHours.open} a ${BRAND.openingHours.close}.` }
+  if (a < hmToMinutes(shopHours().open) || b > hmToMinutes(shopHours().close)) {
+    return { ok: false, error: `El local abre de ${shopHours().open} a ${shopHours().close}.` }
   }
 
   let weekday: number | null = null
   let onDate: string | null = null
   if (input.repeat === "weekly") {
     weekday = Number(input.weekday)
-    if (!(BRAND.openingHours.days as readonly number[]).includes(weekday)) return { ok: false, error: "Elegí un día en que el local abre." }
+    if (!shopHours().days.includes(weekday)) return { ok: false, error: "Elegí un día en que el local abre." }
   } else {
     if (!DAY.test(String(input.onDate))) return { ok: false, error: "Elegí la fecha." }
     onDate = input.onDate!
-    if (!(BRAND.openingHours.days as readonly number[]).includes(new Date(`${onDate}T12:00:00Z`).getUTCDay())) return { ok: false, error: "Ese día el local está cerrado." }
+    if (!shopHours().days.includes(new Date(`${onDate}T12:00:00Z`).getUTCDay())) return { ok: false, error: "Ese día el local está cerrado." }
     if (onDate < dayKey(await now())) return { ok: false, error: "Esa fecha ya pasó." }
   }
 
@@ -270,4 +270,29 @@ export async function saveDepositSettings(input: { enabled: boolean; amount: num
   await store().updateShopSettings({ depositEnabled: input.enabled, depositAmount: amount, depositHoldMin: holdMin || 15 })
   refresh()
   return { ok: true }
+}
+
+/**
+ * Días y horario del local (cualquier día, de 00:00 a 24:00). Lo usan los horarios de cada barbero,
+ * la agenda, el agente y la reserva web. Si se achica, los turnos ya cargados no se tocan: se avisa
+ * cuántos quedan fuera para que alguien los mueva.
+ */
+export async function saveShopHours(input: ShopHours): Promise<Result<{ outside: number }>> {
+  await assertPanelSession()
+  const checked = checkShopHours(input)
+  if (!checked.ok) return checked
+  const h = checked.hours
+  const s = await db()
+  const n = await now()
+  const open = hmToMinutes(h.open)
+  const close = hmToMinutes(h.close)
+  const outside = s.appointments.filter((a) => {
+    if (new Date(a.startsAt) <= n || !["pendiente", "confirmado"].includes(a.status)) return false
+    const start = hmToMinutes(hm(a.startsAt))
+    const end = start + (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000
+    return !h.days.includes(weekday(dayKey(a.startsAt))) || start < open || end > close
+  }).length
+  await store().updateShopSettings({ hours: h })
+  refresh()
+  return { ok: true, data: { outside } }
 }

@@ -1,4 +1,5 @@
 import "server-only"
+import { DEFAULT_SHOP_HOURS } from "@/lib/domain/hours"
 import postgres from "postgres"
 import { summarizeAction } from "@/lib/domain/agent-events"
 import type {
@@ -251,6 +252,10 @@ export const postgresStore: Store = {
         depositHoldMin: Number(shop[0].deposit_hold_min),
         remindersEnabled: shop[0].reminders_enabled as boolean,
         slotStepMin: Number(shop[0].slot_step_min ?? 60),
+        // Sin la migración 0011 las columnas no existen: queda el horario de siempre.
+        hours: shop[0].open_time
+          ? { days: (shop[0].open_days as number[]).map(Number), open: shop[0].open_time as string, close: shop[0].close_time as string }
+          : DEFAULT_SHOP_HOURS,
       },
       timeOff: timeOff.map((x) => ({
         id: x.id as string,
@@ -538,6 +543,11 @@ export const postgresStore: Store = {
     if (patch.depositHoldMin !== undefined) row.deposit_hold_min = patch.depositHoldMin
     if (patch.remindersEnabled !== undefined) row.reminders_enabled = patch.remindersEnabled
     if (patch.slotStepMin !== undefined) row.slot_step_min = patch.slotStepMin
+    if (patch.hours !== undefined) {
+      row.open_days = patch.hours.days
+      row.open_time = patch.hours.open
+      row.close_time = patch.hours.close
+    }
     const sql = sqlClient()
     await sql`update shop_settings set ${sql(row)} where id = 1`
   },

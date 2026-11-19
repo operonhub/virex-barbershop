@@ -1,12 +1,12 @@
 "use client"
 
+import { shopHours } from "@/lib/domain/hours"
 import Link from "next/link"
 import { useEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Bot, Footprints, MessageCircle, Phone, Pin, Scissors, Sparkles, StickyNote } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { BRAND } from "@/config/brand"
 import { reassignAppointment, setAppointmentStatus } from "@/lib/data/actions"
 import { formatARS } from "@/lib/money"
 import { dayKey, formatDayShort, hm, hmToMinutes, minutesOfDay, minutesToHm } from "@/lib/time"
@@ -53,8 +53,8 @@ export function DayGrid({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [chargingId, setChargingId] = useState<string | null>(null)
 
-  const openMin = hmToMinutes(BRAND.openingHours.open)
-  const closeMin = hmToMinutes(BRAND.openingHours.close)
+  const openMin = hmToMinutes(shopHours().open)
+  const closeMin = hmToMinutes(shopHours().close)
   const height = (closeMin - openMin) * PX_PER_MIN
   const hours = Array.from({ length: (closeMin - openMin) / 60 + 1 }, (_, i) => openMin + i * 60)
   const nowMin = minutesOfDay(now)

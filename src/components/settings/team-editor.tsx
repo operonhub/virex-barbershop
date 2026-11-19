@@ -1,12 +1,12 @@
 "use client"
 
+import { shopHours } from "@/lib/domain/hours"
 import { useState, useTransition } from "react"
 import { CalendarOff, Pencil, Plus, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
-import { BRAND } from "@/config/brand"
 import { addTimeOff, removeTimeOff, saveSchedule, saveStaff } from "@/lib/data/settings-actions"
 import { dayKey, formatDayShort, hm, hmToMinutes, minutesToHm, WEEKDAY_SHORT } from "@/lib/time"
 import { breakBetween, normalizeShifts, withAnotherRange } from "@/lib/domain/schedule"
@@ -16,8 +16,8 @@ import type { Staff, TimeOffEntry, WorkShift } from "@/lib/domain/types"
 import { Choice, Toggle } from "./services-editor"
 
 /** Días que abre el local, empezando por el martes (no por el domingo). */
-const OPEN_DAYS = [...BRAND.openingHours.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
-const DEFAULT_SHIFT = { start: BRAND.openingHours.open, end: BRAND.openingHours.close }
+const OPEN_DAYS = () => [...shopHours().days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+const DEFAULT_SHIFT = () => ({ start: shopHours().open, end: shopHours().close })
 
 /**
  * El equipo: datos, horario semanal y francos de cada uno. Todo lo que se
@@ -68,18 +68,18 @@ export function TeamEditor({ staff, timeOff, today }: { staff: Staff[]; timeOff:
 type Range = { start: string; end: string }
 type Row = { works: boolean; ranges: Range[] }
 
-const SHOP_CLOSE = hmToMinutes(BRAND.openingHours.close)
+const SHOP_CLOSE = () => hmToMinutes(shopHours().close)
 
 function toRows(member: Staff): Record<number, Row> {
   return Object.fromEntries(
-    OPEN_DAYS.map((wd) => {
+    OPEN_DAYS().map((wd) => {
       // Sin horario propio (demo): trabaja todo el horario del local.
-      if (!member.schedule) return [wd, { works: true, ranges: [{ ...DEFAULT_SHIFT }] }]
+      if (!member.schedule) return [wd, { works: true, ranges: [{ ...DEFAULT_SHIFT() }] }]
       const ranges = member.schedule
         .filter((s) => s.weekday === wd)
         .sort((a, b) => a.start.localeCompare(b.start))
         .map((s) => ({ start: s.start, end: s.end }))
-      return [wd, ranges.length ? { works: true, ranges } : { works: false, ranges: [{ ...DEFAULT_SHIFT }] }]
+      return [wd, ranges.length ? { works: true, ranges } : { works: false, ranges: [{ ...DEFAULT_SHIFT() }] }]
     })
   )
 }
@@ -99,7 +99,7 @@ function ScheduleEditor({ member }: { member: Staff }) {
     setRows((cur) => ({ ...cur, [wd]: { ...cur[wd], ranges: cur[wd].ranges.map((r, k) => (k === i ? { ...r, ...patch } : r)) } }))
 
   function save() {
-    const shifts: WorkShift[] = OPEN_DAYS.filter((wd) => rows[wd].works).flatMap((wd) => rows[wd].ranges.map((r) => ({ weekday: wd, start: r.start, end: r.end })))
+    const shifts: WorkShift[] = OPEN_DAYS().filter((wd) => rows[wd].works).flatMap((wd) => rows[wd].ranges.map((r) => ({ weekday: wd, start: r.start, end: r.end })))
     const checked = normalizeShifts(shifts)
     if (!checked.ok) return void toast.error(checked.error)
     startTransition(async () => {
@@ -113,7 +113,7 @@ function ScheduleEditor({ member }: { member: Staff }) {
     <div>
       <p className="eyebrow mb-2 text-[10px]">Horario de la semana</p>
       <ul className="divide-y divide-line rounded-lg border border-line">
-        {OPEN_DAYS.map((wd) => {
+        {OPEN_DAYS().map((wd) => {
           const r = rows[wd]
           const more = withAnotherRange(r.ranges)
           return (
@@ -132,9 +132,9 @@ function ScheduleEditor({ member }: { member: Staff }) {
                       <div key={i}>
                         {gap && <p className="mb-1 text-[11.5px] text-ivory-3">Corte de {gap.from} a {gap.to}: no atiende</p>}
                         <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-ivory-3">
-                          <TimeSelect value={range.start} onChange={(v) => setRange(wd, i, { start: v })} label="Entra" to={minutesToHm(SHOP_CLOSE - 5)} />
+                          <TimeSelect value={range.start} onChange={(v) => setRange(wd, i, { start: v })} label="Entra" to={minutesToHm(SHOP_CLOSE() - 5)} />
                           a
-                          <TimeSelect value={range.end} onChange={(v) => setRange(wd, i, { end: v })} label="Sale" from={minutesToHm(hmToMinutes(BRAND.openingHours.open) + 5)} />
+                          <TimeSelect value={range.end} onChange={(v) => setRange(wd, i, { end: v })} label="Sale" from={minutesToHm(hmToMinutes(shopHours().open) + 5)} />
                           {r.ranges.length > 1 && (
                             <Button variant="ghost" size="icon" aria-label="Quitar esta franja" onClick={() => setRow(wd, { ranges: r.ranges.filter((_, k) => k !== i) })}>
                               <X />

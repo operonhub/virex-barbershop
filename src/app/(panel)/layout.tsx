@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/shell/sidebar"
 import { Topbar } from "@/components/shell/topbar"
 import { MobileNav } from "@/components/shell/mobile-nav"
 import { AutoRefresh } from "@/components/shell/auto-refresh"
+import { ShopHoursSync } from "@/components/shell/shop-hours-sync"
 import { NewAppointmentProvider } from "@/components/agenda/new-appointment"
 import { getShell } from "@/lib/data/queries"
 import { db } from "@/lib/data/repo"
@@ -15,7 +16,8 @@ export default async function PanelLayout({ children }: LayoutProps<"/">) {
   const horizon = addDays(today, 15)
 
   return (
-    <NewAppointmentProvider
+    <ShopHoursSync hours={s.shopSettings.hours}>
+      <NewAppointmentProvider
       catalog={{
         staff: s.staff,
         services: s.services,
@@ -38,6 +40,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/">) {
         </div>
       </div>
       <MobileNav info={shell} />
-    </NewAppointmentProvider>
+      </NewAppointmentProvider>
+    </ShopHoursSync>
   )
 }

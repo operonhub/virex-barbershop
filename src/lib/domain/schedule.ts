@@ -1,4 +1,4 @@
-import { BRAND } from "@/config/brand"
+import { shopHours } from "./hours"
 import { hmToMinutes, minutesToHm } from "@/lib/time"
 import type { WorkShift } from "./types"
 
@@ -14,7 +14,7 @@ import type { WorkShift } from "./types"
 const HHMM = /^\d{2}:\d{2}$/
 
 /** Todos los horarios de `from` a `to` (por defecto, el del local) cada `stepMin` minutos. */
-export function timeOptions(stepMin = 5, from: string = BRAND.openingHours.open, to: string = BRAND.openingHours.close): string[] {
+export function timeOptions(stepMin = 5, from: string = shopHours().open, to: string = shopHours().close): string[] {
   const out: string[] = []
   for (let m = hmToMinutes(from); m <= hmToMinutes(to); m += stepMin) out.push(minutesToHm(m))
   return out
@@ -28,8 +28,8 @@ export type ShiftsResult = { ok: true; shifts: WorkShift[] } | { ok: false; erro
  * local y no pisarse con otra del mismo día.
  */
 export function normalizeShifts(shifts: WorkShift[]): ShiftsResult {
-  const open = hmToMinutes(BRAND.openingHours.open)
-  const close = hmToMinutes(BRAND.openingHours.close)
+  const open = hmToMinutes(shopHours().open)
+  const close = hmToMinutes(shopHours().close)
   const clean: WorkShift[] = []
   for (const sh of shifts ?? []) {
     if (!Number.isInteger(sh.weekday) || sh.weekday < 0 || sh.weekday > 6) return { ok: false, error: "Día inválido." }
@@ -37,7 +37,7 @@ export function normalizeShifts(shifts: WorkShift[]): ShiftsResult {
     const a = hmToMinutes(sh.start)
     const b = hmToMinutes(sh.end)
     if (b <= a) return { ok: false, error: "La hora de salida tiene que ser después de la de entrada." }
-    if (a < open || b > close) return { ok: false, error: `El local abre de ${BRAND.openingHours.open} a ${BRAND.openingHours.close}.` }
+    if (a < open || b > close) return { ok: false, error: `El local abre de ${shopHours().open} a ${shopHours().close}.` }
     clean.push({ weekday: sh.weekday, start: sh.start, end: sh.end })
   }
   clean.sort((x, y) => x.weekday - y.weekday || x.start.localeCompare(y.start))
@@ -67,13 +67,13 @@ export const MAX_RANGES = 3
  * Devuelve null si ya no entra otra franja.
  */
 export function withAnotherRange(ranges: { start: string; end: string }[]): { start: string; end: string }[] | null {
-  const close = hmToMinutes(BRAND.openingHours.close)
+  const close = hmToMinutes(shopHours().close)
   const last = ranges.at(-1)
   if (!last || ranges.length >= MAX_RANGES) return null
   const from = hmToMinutes(last.start)
   const to = hmToMinutes(last.end)
   const afterStart = Math.min(to + 60, close - 30)
-  if (afterStart > to) return [...ranges, { start: minutesToHm(afterStart), end: BRAND.openingHours.close }]
+  if (afterStart > to) return [...ranges, { start: minutesToHm(afterStart), end: shopHours().close }]
   const lunch = 14 * 60
   const cutFrom = from + 60 <= lunch && lunch + 120 <= to ? lunch : Math.floor((from + to) / 2 / 15) * 15 - 30
   const cutTo = cutFrom + 60

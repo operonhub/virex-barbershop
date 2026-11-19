@@ -1,5 +1,6 @@
 "use client"
 
+import { shopHours } from "@/lib/domain/hours"
 import { createContext, useContext, useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Check, Search, UserPlus } from "lucide-react"
@@ -11,7 +12,6 @@ import { TimeSelect } from "@/components/forms/time-select"
 import { addDays, dayKey, formatDayShort, hmToMinutes, minutesToHm, WEEKDAY_SHORT, weekday } from "@/lib/time"
 import { formatARS } from "@/lib/money"
 import { cn } from "@/lib/utils"
-import { BRAND } from "@/config/brand"
 import type { Appointment, Client, Service, Staff } from "@/lib/domain/types"
 
 /**
@@ -307,7 +307,7 @@ function NewAppointmentForm({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <label className="flex items-center gap-2 text-[13px] text-ivory-2">
                 Otra hora
-                <TimeSelect value={time ?? ""} onChange={setTime} label="Hora de inicio" to={minutesToHm(hmToMinutes(BRAND.openingHours.close) - 5)} className="h-10" />
+                <TimeSelect value={time ?? ""} onChange={setTime} label="Hora de inicio" to={minutesToHm(hmToMinutes(shopHours().close) - 5)} className="h-10" />
               </label>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-[13px] text-ivory-2">Dura</span>
