@@ -552,9 +552,10 @@ export const postgresStore: Store = {
     }
     const sql = sqlClient()
     await sql`update shop_settings set ${sql(row)} where id = 1`
-    // jsonb aparte y como texto: el helper `sql(row)` mandaría el array como array de Postgres.
+    // jsonb aparte con sql.json(): `sql(row)` lo mandaría como array de Postgres, y
+    // `${JSON.stringify(x)}::jsonb` lo codifica dos veces (queda un string JSON y lo frena el CHECK).
     if (patch.specialDays !== undefined) {
-      await sql`update shop_settings set special_days = ${JSON.stringify(patch.specialDays)}::jsonb where id = 1`
+      await sql`update shop_settings set special_days = ${sql.json(patch.specialDays.map((d) => ({ day: d.day, open: d.open, fullDeposit: d.fullDeposit })))} where id = 1`
     }
   },
 
