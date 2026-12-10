@@ -4,7 +4,9 @@ import { SlotTakenError } from "@/lib/data/store/types"
 import { startDepositCheckout } from "@/lib/mercadopago/deposit"
 import { freeSlots, freeSlotsAnyStaff, isOpen, worksOn } from "@/lib/domain/slots"
 import { loyaltyStatus } from "@/lib/domain/loyalty"
-import { addDays, at, dayKey, formatDayLong, hm } from "@/lib/time"
+import { fullDepositOn } from "@/lib/domain/hours"
+import { formatARS } from "@/lib/money"
+import { addDays, at, dayKey, formatDayLong, formatDayShort, hm } from "@/lib/time"
 import type { AgentActionKind, Channel, Service, Staff } from "@/lib/domain/types"
 import type { ToolSpec, TurnInput } from "./providers/types"
 import { clientAgreedTo } from "./consent"
@@ -154,6 +156,28 @@ function nextDayWithRoom<T>(from: string, slotsOn: (day: string) => T[]) {
   return null
 }
 
+/**
+ * Días de mucha demanda (Ajustes → Fechas especiales): la seña es el 100% del servicio, por
+ * transferencia. El agente agenda igual, pero la conversación pasa a una persona, que le pasa los
+ * datos para transferir. Lo decide el código y no el modelo: no depende de que calcule bien la fecha.
+ */
+function fullDepositNote(price: number) {
+  return {
+    sena_total: true,
+    monto_sena: price,
+    instruccion: `Confirmale el turno en una oración y avisale que para esa fecha la seña es del 100% (${formatARS(price)}) y que en un ratito alguien del equipo le pasa los datos para transferir. No pases datos de pago vos ni digas que el turno está pago.`,
+  }
+}
+
+async function handOffForFullDeposit(ctx: ToolContext, day: string, time: string, serviceName: string, price: number) {
+  if (!ctx.conversationId || ctx.dryRun) return
+  await store().updateConversation(ctx.conversationId, {
+    mode: "humano",
+    needsHuman: true,
+    handoffReason: `Seña 100% (${formatARS(price)}): ${serviceName} ${formatDayShort(day)} ${time}. Pasale los datos para transferir.`.slice(0, 120),
+  })
+}
+
 const fail = (message: string): ToolOutcome => ({ result: { ok: false, error: message }, isError: true })
 
 const NOT_AGREED =
@@ -252,7 +276,9 @@ export async function executeTool(name: string, input: Record<string, unknown>, 
       }
 
       const start = at(input.fecha, input.hora)
-      const deposit = s.shopSettings.depositEnabled ? { amount: s.shopSettings.depositAmount, holdMin: s.shopSettings.depositHoldMin } : null
+      // Con seña del 100% no va el link de Mercado Pago: la transferencia la coordina una persona.
+      const full = fullDepositOn(input.fecha)
+      const deposit = !full && s.shopSettings.depositEnabled ? { amount: s.shopSettings.depositAmount, holdMin: s.shopSettings.depositHoldMin } : null
       if (ctx.dryRun) {
         return {
           result: {
@@ -265,6 +291,7 @@ export async function executeTool(name: string, input: Record<string, unknown>, 
             servicio: svc.name,
             precio: svc.price,
             ...(deposit ? { sena_requerida: true, monto_sena: deposit.amount, link_de_pago: "https://ensayo.mercadopago.com/no-se-genera-en-el-ensayo" } : {}),
+            ...(full ? fullDepositNote(svc.price) : {}),
           },
           action: "turno_creado",
         }
@@ -279,10 +306,11 @@ export async function executeTool(name: string, input: Record<string, unknown>, 
             startsAt: start.toISOString(),
             endsAt: new Date(start.getTime() + svc.durationMin * 60_000).toISOString(),
             // Con seña, el turno queda "pendiente" hasta que Mercado Pago confirme el pago (webhook).
-            status: deposit ? "pendiente" : "confirmado",
+            // Seña del 100%: "pendiente" (sin vencimiento) hasta que el equipo confirme la transferencia.
+            status: deposit || full ? "pendiente" : "confirmado",
             source: "agente",
             price: svc.price,
-            notes: null,
+            notes: full ? `Seña 100% (${formatARS(svc.price)}) por transferencia: falta que pague.` : null,
             conversationId: ctx.conversationId,
             createdAt: ctx.now.toISOString(),
             holdExpiresAt: deposit ? new Date(ctx.now.getTime() + deposit.holdMin * 60_000).toISOString() : null,
@@ -308,9 +336,20 @@ export async function executeTool(name: string, input: Record<string, unknown>, 
       const id = created.appointmentId
       const clientId = created.clientId
 
+      if (full) await handOffForFullDeposit(ctx, input.fecha, input.hora, svc.name, svc.price)
+
       if (!deposit) {
         return {
-          result: { ok: true, turno_id: id, dia: formatDayLong(input.fecha), hora: input.hora, barbero: m.name, servicio: svc.name, precio: svc.price },
+          result: {
+            ok: true,
+            turno_id: id,
+            dia: formatDayLong(input.fecha),
+            hora: input.hora,
+            barbero: m.name,
+            servicio: svc.name,
+            precio: svc.price,
+            ...(full ? fullDepositNote(svc.price) : {}),
+          },
           action: "turno_creado",
           clientId,
         }
@@ -368,21 +407,28 @@ export async function executeTool(name: string, input: Record<string, unknown>, 
         return fail(`${m.name} no tiene libre ese horario. Consultá disponibilidad.`)
       }
       const start = at(input.fecha, input.hora)
+      // Pasarlo a un día con seña del 100% (desde otro que no la tenía) también pasa por una persona.
+      const full = fullDepositOn(input.fecha) && !fullDepositOn(dayKey(appt.startsAt))
       if (ctx.dryRun) {
-        return { result: { ok: true, ensayo: true, dia: formatDayLong(input.fecha), hora: input.hora, barbero: m.name, servicio: svc.name }, action: "turno_reprogramado" }
+        return {
+          result: { ok: true, ensayo: true, dia: formatDayLong(input.fecha), hora: input.hora, barbero: m.name, servicio: svc.name, ...(full ? fullDepositNote(appt.price) : {}) },
+          action: "turno_reprogramado",
+        }
       }
       try {
         await store().updateAppointment(appt.id, {
           startsAt: start.toISOString(),
           endsAt: new Date(start.getTime() + svc.durationMin * 60_000).toISOString(),
-          notes: "Reprogramado por el agente IA.",
+          notes: full ? `Reprogramado por el agente IA. Seña 100% (${formatARS(appt.price)}) por transferencia: falta que pague.` : "Reprogramado por el agente IA.",
+          ...(full ? { status: "pendiente" as const } : {}),
         })
       } catch (e) {
         if (e instanceof SlotTakenError) return fail(`${m.name} ya no tiene libre ese horario. Consultá disponibilidad.`)
         throw e
       }
+      if (full) await handOffForFullDeposit(ctx, input.fecha, input.hora, svc.name, appt.price)
       return {
-        result: { ok: true, dia: formatDayLong(input.fecha), hora: input.hora, barbero: m.name, servicio: svc.name },
+        result: { ok: true, dia: formatDayLong(input.fecha), hora: input.hora, barbero: m.name, servicio: svc.name, ...(full ? fullDepositNote(appt.price) : {}) },
         action: "turno_reprogramado",
       }
     }

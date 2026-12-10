@@ -13,7 +13,7 @@ await db.exec(`
   create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
   create role anon; create role authenticated;
 `)
-for (const f of ["0001_core.sql", "0002_operacion.sql", "0003_endurecer.sql", "0004_cierre_de_caja.sql", "0005_turnos_fijos.sql", "0006_historial.sql", "0007_intervalo_de_horarios.sql", "0008_vales_y_semana.sql", "0009_scope_inbox_ids.sql", "0010_remove_global_inbox_uniques.sql", "0011_horario_del_local.sql"]) {
+for (const f of ["0001_core.sql", "0002_operacion.sql", "0003_endurecer.sql", "0004_cierre_de_caja.sql", "0005_turnos_fijos.sql", "0006_historial.sql", "0007_intervalo_de_horarios.sql", "0008_vales_y_semana.sql", "0009_scope_inbox_ids.sql", "0010_remove_global_inbox_uniques.sql", "0011_horario_del_local.sql", "0012_fechas_especiales.sql"]) {
   await db.exec(readFileSync(`supabase/migrations/${f}`, "utf8"))
   console.log(`✓ ${f} aplicada`)
 }
@@ -126,4 +126,11 @@ try { await db.query(`update shop_settings set open_time = '21:00', close_time =
 catch { console.log("✓ rechazó cerrar antes de abrir") }
 try { await db.query(`update shop_settings set open_days = '{}' where id = 1`); console.log("✗ ERROR: aceptó un local sin días"); process.exit(1) }
 catch { console.log("✓ rechazó un local sin días") }
+// 0012: fechas especiales, una lista JSON que arranca vacía.
+const [sp] = (await db.query(`select special_days from shop_settings where id = 1`)).rows
+if (!Array.isArray(sp.special_days) || sp.special_days.length) { console.log("✗ ERROR: special_days no arrancó vacía"); process.exit(1) }
+await db.query(`update shop_settings set special_days = $1::jsonb where id = 1`, [JSON.stringify([{ day: "2026-12-21", open: true, fullDeposit: false }, { day: "2026-12-23", open: true, fullDeposit: true }])])
+console.log("✓ guardó fechas especiales")
+try { await db.query(`update shop_settings set special_days = '{}'::jsonb where id = 1`); console.log("✗ ERROR: aceptó un objeto en vez de una lista"); process.exit(1) }
+catch { console.log("✓ rechazó special_days que no es lista") }
 await db.close()

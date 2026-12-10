@@ -8,6 +8,7 @@ import { ServicesEditor } from "@/components/settings/services-editor"
 import { TeamEditor } from "@/components/settings/team-editor"
 import { FixedSlotsEditor } from "@/components/settings/fixed-slots-editor"
 import { ShopHoursForm } from "@/components/settings/shop-hours-form"
+import { SpecialDaysForm } from "@/components/settings/special-days-form"
 import { SlotStepForm } from "@/components/settings/slot-step-form"
 import { ShopSettingsForm } from "@/components/settings/shop-settings-form"
 import { DepositSettingsForm } from "@/components/settings/deposit-settings-form"
@@ -75,6 +76,9 @@ export default async function AjustesPage({ searchParams }: PageProps<"/ajustes"
             </Panel>
             <Panel title="Horario del local">
               <ShopHoursForm value={s.shopSettings.hours} />
+            </Panel>
+            <Panel title="Fechas especiales">
+              <SpecialDaysForm value={s.shopSettings.specialDays} />
             </Panel>
             <Panel title="Horarios que se ofrecen">
               <SlotStepForm value={s.shopSettings.slotStepMin} />

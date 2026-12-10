@@ -16,7 +16,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/">) {
   const horizon = addDays(today, 15)
 
   return (
-    <ShopHoursSync hours={s.shopSettings.hours}>
+    <ShopHoursSync hours={s.shopSettings.hours} special={s.shopSettings.specialDays}>
       <NewAppointmentProvider
       catalog={{
         staff: s.staff,

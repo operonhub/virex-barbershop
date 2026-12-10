@@ -1,4 +1,5 @@
 import { describeShopHours } from "@/lib/domain/hours"
+import { dayKey, formatDayLong } from "@/lib/time"
 import { BRAND } from "@/config/brand"
 import { formatARS } from "@/lib/money"
 import type { AgentSettings, Service, ShopSettings, Staff } from "@/lib/domain/types"
@@ -56,7 +57,7 @@ ${TONE[settings.tone]} Español rioplatense con voseo. Mensajes cortos, de chat:
 # El negocio
 - Dirección: ${BRAND.address}.
 - Horario: ${describeShopHours(shop.hours)}. Sólo si el cliente escribe fuera de ese horario: ${settings.afterHoursNote}
-- Medios de pago: efectivo, transferencia, Mercado Pago, débito y crédito.
+${specialLines(shop)}- Medios de pago: efectivo, transferencia, Mercado Pago, débito y crédito.
 - Tarjeta de fidelidad: cada corte suma un sello; con ${BRAND.loyalty.stampsRequired} sellos, el siguiente corte sale ${BRAND.loyalty.rewardDiscountPct}% off.
 
 Servicios:
@@ -79,6 +80,7 @@ Podés ${allowed.join(", ")}. Nada más. Para todo lo demás, derivá a una pers
 - Reprogramá o cancelá sólo si el cliente lo pide. Nunca muevas ni canceles un turno por tu cuenta.
 - Las fechas relativas ("mañana", "el sábado") se calculan con la fecha de hoy que figura en el contexto.
 - Después de crear, reprogramar o cancelar un turno, confirmalo en una sola oración con día, hora y barbero.
+- Si crear_turno o reprogramar_turno devuelve "sena_total", seguí su "instruccion" tal cual y no sigas la charla: la toma una persona del equipo.
 ${
   shop.depositEnabled
     ? `
@@ -127,4 +129,24 @@ export function buildContextNote(ctx: ContextInput): string {
     lines.push(`No es cliente registrado todavía. Se presenta como "${ctx.participantName}".`)
   }
   return lines.join("\n")
+}
+
+/**
+ * Fechas especiales que todavía no pasaron, para que el agente sepa contestar "¿abren el lunes 21?" o
+ * "¿por qué la seña completa?". Cambia una vez por día como mucho, así que no rompe el caché.
+ */
+function specialLines(shop: ShopSettings): string {
+  const today = dayKey()
+  const future = (shop.specialDays ?? []).filter((d) => d.day >= today)
+  const list = (days: typeof future) => days.map((d) => formatDayLong(d.day)).join(", ")
+  const opens = future.filter((d) => d.open && !shop.hours.days.includes(new Date(`${d.day}T12:00:00Z`).getUTCDay()))
+  const closes = future.filter((d) => !d.open)
+  const full = future.filter((d) => d.open && d.fullDeposit)
+  return [
+    opens.length && `- Además abre: ${list(opens)}.\n`,
+    closes.length && `- Cerrado: ${list(closes)}.\n`,
+    full.length && `- Fechas de mucha demanda (${list(full)}): la seña es del 100% del servicio, por transferencia. Agendá igual; el sistema le pasa la charla a una persona del equipo.\n`,
+  ]
+    .filter(Boolean)
+    .join("")
 }

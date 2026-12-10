@@ -1,4 +1,4 @@
-import { shopHours } from "./hours"
+import { shopHours, specialDayOf } from "./hours"
 import { BRAND } from "@/config/brand"
 import { at, hmToMinutes, minutesOfDay, minutesToHm, dayKey, weekday } from "@/lib/time"
 import type { Appointment, Service, Staff } from "./types"
@@ -83,7 +83,10 @@ export function worksOn(staff: Pick<Staff, "schedule" | "timeOff">, day: string)
   return shifts.some(([a, b]) => !off.some(([s, e]) => s <= a && e >= b))
 }
 
+/** ¿Abre ese día? Una fecha especial (Ajustes → Local) pisa al horario semanal. */
 export function isOpen(day: string): boolean {
+  const special = specialDayOf(day)
+  if (special) return special.open
   return shopHours().days.includes(weekday(day))
 }
 

@@ -1,4 +1,4 @@
-import type { ShopHours } from "./hours"
+import type { ShopHours, SpecialDay } from "./hours"
 /**
  * Modelo de dominio de Virex. Espeja las tablas de
  * `supabase/migrations/0001_core.sql` en camelCase.
@@ -54,6 +54,8 @@ export interface ShopSettings {
   slotStepMin: number
   /** Días y horario del local (Ajustes → Local). Ver `domain/hours.ts`. */
   hours: ShopHours
+  /** Fechas que abren, cierran o piden seña del 100% (Ajustes → Local). */
+  specialDays: SpecialDay[]
 }
 
 /** Cierre de caja de un día (uno por día; corregir lo actualiza). */

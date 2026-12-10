@@ -1,5 +1,6 @@
 "use server"
 
+import { fullDepositOn } from "@/lib/domain/hours"
 import { revalidatePath } from "next/cache"
 import { assertPanelSession } from "@/lib/auth/guard"
 import { db, now, store } from "./repo"
@@ -102,6 +103,9 @@ async function book(
     if (!check.ok) return { ok: false, error: check.error }
     warnings = check.warnings
   } else {
+    if (grid.requireDeposit && fullDepositOn(input.day)) {
+      return { ok: false, error: "Para ese día la seña es del 100%: reservá por WhatsApp y te pasamos los datos para transferir." }
+    }
     // La web pública (y el agente) sólo ofrecen lo que calcula `freeSlots`, con la grilla del local (Ajustes).
     const slots = freeSlots({ day: input.day, service, staff, appointments: s.appointments, ...grid, stepMin: grid.stepMin ?? s.shopSettings.slotStepMin, now: await now() })
     if (!slots.includes(input.time)) return { ok: false, error: `${staff.name} no tiene libre ese horario. Elegí otro.` }

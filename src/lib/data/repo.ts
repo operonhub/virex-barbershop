@@ -4,7 +4,7 @@ import { memoryStore } from "./store/memory"
 import { postgresStore } from "./store/postgres"
 import type { Snapshot, Store } from "./store/types"
 import { expandFixedSlots } from "@/lib/domain/fixed-slots"
-import { setShopHours } from "@/lib/domain/hours"
+import { setShopHours, setSpecialDays } from "@/lib/domain/hours"
 import { dayKey } from "@/lib/time"
 
 /**
@@ -30,6 +30,7 @@ export async function db(): Promise<Snapshot> {
   await connection()
   const s = await store().snapshot()
   setShopHours(s.shopSettings.hours)
+  setSpecialDays(s.shopSettings.specialDays)
   if (!s.fixedSlots.length) return s
   // Los turnos fijos se suman a los bloqueos de cada barbero: `freeSlots` ya
   // sabe de rangos ocupados, así el agente y la reserva web no los ofrecen.

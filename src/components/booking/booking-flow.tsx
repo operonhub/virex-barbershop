@@ -1,5 +1,6 @@
 "use client"
 
+import { fullDepositOn } from "@/lib/domain/hours"
 import { useMemo, useState, useTransition } from "react"
 import { ArrowLeft, Check, Clock3, MapPin } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -40,7 +41,8 @@ export function BookingFlow({
     const out: string[] = []
     let d = today
     while (out.length < 10) {
-      if (isOpen(d)) out.push(d)
+      // Los días con seña del 100% se reservan por WhatsApp: alguien del equipo pasa los datos para transferir.
+      if (isOpen(d) && !fullDepositOn(d)) out.push(d)
       d = addDays(d, 1)
     }
     return out

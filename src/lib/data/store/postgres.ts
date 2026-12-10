@@ -1,5 +1,5 @@
 import "server-only"
-import { DEFAULT_SHOP_HOURS } from "@/lib/domain/hours"
+import { DEFAULT_SHOP_HOURS, type SpecialDay } from "@/lib/domain/hours"
 import postgres from "postgres"
 import { summarizeAction } from "@/lib/domain/agent-events"
 import type {
@@ -256,6 +256,8 @@ export const postgresStore: Store = {
         hours: shop[0].open_time
           ? { days: (shop[0].open_days as number[]).map(Number), open: shop[0].open_time as string, close: shop[0].close_time as string }
           : DEFAULT_SHOP_HOURS,
+        // Sin la migración 0012 la columna no existe: sin fechas especiales.
+        specialDays: Array.isArray(shop[0].special_days) ? (shop[0].special_days as SpecialDay[]) : [],
       },
       timeOff: timeOff.map((x) => ({
         id: x.id as string,
@@ -550,6 +552,10 @@ export const postgresStore: Store = {
     }
     const sql = sqlClient()
     await sql`update shop_settings set ${sql(row)} where id = 1`
+    // jsonb aparte y como texto: el helper `sql(row)` mandaría el array como array de Postgres.
+    if (patch.specialDays !== undefined) {
+      await sql`update shop_settings set special_days = ${JSON.stringify(patch.specialDays)}::jsonb where id = 1`
+    }
   },
 
   async closeCashDay(c) {

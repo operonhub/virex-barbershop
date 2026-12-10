@@ -1,6 +1,6 @@
 "use client"
 
-import { shopHours } from "@/lib/domain/hours"
+import { shopHours, specialDays } from "@/lib/domain/hours"
 import { useState, useTransition } from "react"
 import { CalendarOff, Pencil, Plus, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
@@ -8,15 +8,23 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { addTimeOff, removeTimeOff, saveSchedule, saveStaff } from "@/lib/data/settings-actions"
-import { dayKey, formatDayShort, hm, hmToMinutes, minutesToHm, WEEKDAY_SHORT } from "@/lib/time"
+import { dayKey, formatDayShort, hm, hmToMinutes, minutesToHm, weekday, WEEKDAY_SHORT } from "@/lib/time"
 import { breakBetween, normalizeShifts, withAnotherRange } from "@/lib/domain/schedule"
 import { TimeSelect } from "@/components/forms/time-select"
 import { cn } from "@/lib/utils"
 import type { Staff, TimeOffEntry, WorkShift } from "@/lib/domain/types"
 import { Choice, Toggle } from "./services-editor"
 
-/** Días que abre el local, empezando por el martes (no por el domingo). */
-const OPEN_DAYS = () => [...shopHours().days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+/**
+ * Días que abre el local, empezando por el lunes (no por el domingo). Suma el día de la semana de cada
+ * fecha especial que abre y todavía no pasó: para abrir el lunes 21/12, cada barbero necesita su
+ * horario de los lunes (que sólo vale los lunes en que el local abre).
+ */
+const OPEN_DAYS = () => {
+  const today = dayKey()
+  const extra = specialDays().filter((s) => s.open && s.day >= today).map((s) => weekday(s.day))
+  return [...new Set([...shopHours().days, ...extra])].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+}
 const DEFAULT_SHIFT = () => ({ start: shopHours().open, end: shopHours().close })
 
 /**

@@ -61,7 +61,7 @@ export default async function ReservarPage() {
         </div>
       </header>
       <main className="flex-1 pt-8">
-        <ShopHoursSync hours={s.shopSettings.hours}>
+        <ShopHoursSync hours={s.shopSettings.hours} special={s.shopSettings.specialDays}>
           <BookingFlow
           services={s.services}
           staff={s.staff}

@@ -1,6 +1,7 @@
 "use server"
 
-import { checkShopHours, shopHours, type ShopHours } from "@/lib/domain/hours"
+import { checkShopHours, checkSpecialDays, shopHours, type ShopHours, type SpecialDay } from "@/lib/domain/hours"
+import { isOpen } from "@/lib/domain/slots"
 import { revalidatePath } from "next/cache"
 import { assertPanelSession } from "@/lib/auth/guard"
 import { at, dayKey, hm, hmToMinutes, minutesOfDay, weekday } from "@/lib/time"
@@ -187,7 +188,7 @@ export async function saveFixedSlot(input: {
   } else {
     if (!DAY.test(String(input.onDate))) return { ok: false, error: "Elegí la fecha." }
     onDate = input.onDate!
-    if (!shopHours().days.includes(new Date(`${onDate}T12:00:00Z`).getUTCDay())) return { ok: false, error: "Ese día el local está cerrado." }
+    if (!isOpen(onDate)) return { ok: false, error: "Ese día el local está cerrado." }
     if (onDate < dayKey(await now())) return { ok: false, error: "Esa fecha ya pasó." }
   }
 
@@ -292,7 +293,37 @@ export async function saveShopHours(input: ShopHours): Promise<Result<{ outside:
     const end = start + (new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000
     return !h.days.includes(weekday(dayKey(a.startsAt))) || start < open || end > close
   }).length
-  await store().updateShopSettings({ hours: h })
+  try {
+    await store().updateShopSettings({ hours: h })
+  } catch (e) {
+    console.error("[ajustes] no se pudo guardar el horario:", e)
+    return { ok: false, error: "No se pudo guardar el horario. Avisale a Santi (falta actualizar la base)." }
+  }
+  refresh()
+  return { ok: true, data: { outside } }
+}
+
+/**
+ * Fechas especiales: abrir un día que normalmente cierra, cerrar uno que normalmente abre, y pedir
+ * seña del 100% (el agente agenda y deriva a una persona para la transferencia). Como el horario, si
+ * deja turnos ya cargados en un día cerrado, no los toca: avisa cuántos son.
+ */
+export async function saveSpecialDays(input: SpecialDay[]): Promise<Result<{ outside: number }>> {
+  await assertPanelSession()
+  const checked = checkSpecialDays(input)
+  if (!checked.ok) return checked
+  const s = await db()
+  const n = await now()
+  const closed = new Set(checked.days.filter((d) => !d.open).map((d) => d.day))
+  const outside = s.appointments.filter(
+    (a) => new Date(a.startsAt) > n && ["pendiente", "confirmado"].includes(a.status) && closed.has(dayKey(a.startsAt)),
+  ).length
+  try {
+    await store().updateShopSettings({ specialDays: checked.days })
+  } catch (e) {
+    console.error("[ajustes] no se pudieron guardar las fechas especiales:", e)
+    return { ok: false, error: "No se pudieron guardar las fechas. Avisale a Santi (falta actualizar la base)." }
+  }
   refresh()
   return { ok: true, data: { outside } }
 }

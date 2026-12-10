@@ -79,3 +79,60 @@ export function describeShopHours(h: ShopHours = current): string {
               .join(", ")} y ${NAMES[order.at(-1)!]}`
   return `${days}, de ${h.open} a ${h.close}`
 }
+
+/**
+ * Fechas especiales (Ajustes → Local): un día puntual que abre aunque ese día de la semana el local
+ * cierre (el lunes antes de Navidad), uno que cierra aunque normalmente abre (el 25/12), y los días
+ * de mucha demanda en que la seña es del 100%: el agente agenda y deriva a una persona para que le
+ * pase los datos de la transferencia. Se guardan aparte del horario semanal y pisan a éste.
+ */
+export interface SpecialDay {
+  /** "YYYY-MM-DD" */
+  day: string
+  /** `true` abre ese día (con el horario del local), `false` cierra. */
+  open: boolean
+  /** Seña del 100% del servicio, por transferencia, para los turnos de ese día. */
+  fullDeposit: boolean
+}
+
+let special: SpecialDay[] = []
+
+export function specialDays(): SpecialDay[] {
+  return special
+}
+
+export function setSpecialDays(list: SpecialDay[] | null | undefined) {
+  const checked = checkSpecialDays(list ?? [])
+  if (checked.ok) special = checked.days
+}
+
+export function specialDayOf(day: string): SpecialDay | undefined {
+  return special.find((s) => s.day === day)
+}
+
+/** ¿Los turnos de ese día se pagan con seña del 100%? */
+export function fullDepositOn(day: string): boolean {
+  const s = specialDayOf(day)
+  return !!s && s.open && s.fullDeposit
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+export type SpecialDaysCheck = { ok: true; days: SpecialDay[] } | { ok: false; error: string }
+
+/** Fechas válidas y sin repetir. Un día cerrado no puede pedir seña. Ordenadas por fecha. */
+export function checkSpecialDays(input: SpecialDay[]): SpecialDaysCheck {
+  if (!Array.isArray(input)) return { ok: false, error: "Revisá las fechas." }
+  if (input.length > 120) return { ok: false, error: "Son demasiadas fechas: borrá las que ya pasaron." }
+  const seen = new Set<string>()
+  const days: SpecialDay[] = []
+  for (const s of input) {
+    if (!s || typeof s.day !== "string" || !DAY.test(s.day) || Number.isNaN(new Date(`${s.day}T12:00:00Z`).getTime()))
+      return { ok: false, error: "Revisá las fechas." }
+    if (seen.has(s.day)) return { ok: false, error: `La fecha ${s.day.split("-").reverse().join("/")} está repetida.` }
+    seen.add(s.day)
+    const open = s.open !== false
+    days.push({ day: s.day, open, fullDeposit: open && s.fullDeposit === true })
+  }
+  return { ok: true, days: days.sort((a, b) => a.day.localeCompare(b.day)) }
+}
