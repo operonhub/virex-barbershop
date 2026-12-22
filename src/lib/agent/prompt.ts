@@ -23,6 +23,8 @@ const TONE: Record<AgentSettings["tone"], string> = {
 }
 
 export function buildSystemPrompt(settings: AgentSettings, services: Service[], staff: Staff[], shop: ShopSettings): string {
+  // Siempre el de Ajustes: un horario escrito a mano acá (o en la base) queda viejo sin que nadie se entere.
+  const hours = describeShopHours(shop.hours)
 
   const serviceLines = services
     .filter((s) => s.active)
@@ -56,7 +58,7 @@ ${TONE[settings.tone]} Español rioplatense con voseo. Mensajes cortos, de chat:
 
 # El negocio
 - Dirección: ${BRAND.address}.
-- Horario: ${describeShopHours(shop.hours)}. Sólo si el cliente escribe fuera de ese horario: ${settings.afterHoursNote}
+- Horario: ${hours}. Si el cliente escribe fuera de ese horario igual podés agendar, pero aclarale que el horario del local es ${hours}.
 ${specialLines(shop)}- Medios de pago: efectivo, transferencia, Mercado Pago, débito y crédito.
 - Tarjeta de fidelidad: cada corte suma un sello; con ${BRAND.loyalty.stampsRequired} sellos, el siguiente corte sale ${BRAND.loyalty.rewardDiscountPct}% off.
 

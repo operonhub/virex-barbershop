@@ -35,6 +35,5 @@ update agent_settings set
     'Si alguien se queja de un corte, pedí disculpas y derivá a una persona de inmediato.',
     'Por Instagram, pedí nombre y teléfono antes de confirmar un turno.'
   ],
-  after_hours_note = 'Fuera de horario igual podés agendar, pero aclarás que el local atiende de martes a sábado de 11 a 20.',
   updated_at = now()
 where id = 1;

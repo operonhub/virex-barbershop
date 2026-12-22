@@ -46,7 +46,7 @@ import type {
  */
 
 /** Subirlo al cambiar el generador: invalida el estado demo guardado en memoria. */
-export const SEED_VERSION = 7
+export const SEED_VERSION = 8
 
 export interface DemoState {
   /** Instante que la demo considera "ahora". Ver `demoClock`. */
@@ -676,8 +676,6 @@ export function buildDemo(real = new Date()): DemoState {
         "Si alguien se queja de un corte, pedí disculpas y derivá a una persona de inmediato.",
         "Por Instagram, pedí nombre y teléfono antes de confirmar un turno.",
       ],
-      afterHoursNote:
-        "Fuera de horario igual podés agendar, pero aclarás que el local atiende de martes a sábado de 11 a 20.",
     },
   }
 }

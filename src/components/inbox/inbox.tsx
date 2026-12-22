@@ -24,6 +24,7 @@ import { markConversationRead, sendStaffMessage, setConversationMode } from "@/l
 import { BRAND } from "@/config/brand"
 import { dayKey, formatDayShort, hm, timeAgo } from "@/lib/time"
 import { cn } from "@/lib/utils"
+import { describeShopHours } from "@/lib/domain/hours"
 import type { LoyaltyStatus } from "@/lib/domain/loyalty"
 import type { Appointment, Client, Conversation, Message, Service, Staff } from "@/lib/domain/types"
 
@@ -36,10 +37,13 @@ const FILTERS: { id: InboxFilter; label: string }[] = [
   { id: "ia", label: "La IA" },
 ]
 
-/** Respuestas rápidas: lo que se escribe veinte veces por día. */
-const QUICK = [
+/**
+ * Respuestas rápidas: lo que se escribe veinte veces por día. Es una función porque el horario sale
+ * de Ajustes: en una constante del módulo quedaría el valor por defecto.
+ */
+const quickReplies = () => [
   { label: "Dirección", text: `Estamos en ${BRAND.address} 📍 Te esperamos.` },
-  { label: "Horario", text: "Atendemos de martes a sábado de 11 a 20 hs." },
+  { label: "Horario", text: `Nuestro horario: ${describeShopHours()}.` },
   { label: "Medios de pago", text: "Aceptamos efectivo, transferencia, Mercado Pago y débito o crédito." },
   { label: "Link de reserva", text: "Podés sacar turno directo desde acá: virex.ar/reservar ✂️" },
 ]
@@ -377,7 +381,7 @@ function Thread({
             </p>
           )}
           <div className="mb-2 flex flex-wrap gap-1.5">
-            {QUICK.map((q) => (
+            {quickReplies().map((q) => (
               <button
                 key={q.label}
                 type="button"

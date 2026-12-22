@@ -164,7 +164,6 @@ const toAgentSettings = (r: Row): AgentSettings => ({
   channels: r.channels as AgentSettings["channels"],
   permissions: r.permissions as AgentSettings["permissions"],
   rules: (r.rules as string[]) ?? [],
-  afterHoursNote: (r.after_hours_note as string) ?? "",
 })
 
 /** El feed "Lo último que hizo" sale de los mensajes del agente con acción. */
@@ -429,7 +428,6 @@ export const postgresStore: Store = {
     if (patch.channels !== undefined) row.channels = sql.json(patch.channels)
     if (patch.permissions !== undefined) row.permissions = sql.json(patch.permissions)
     if (patch.rules !== undefined) row.rules = patch.rules
-    if (patch.afterHoursNote !== undefined) row.after_hours_note = patch.afterHoursNote
     await sql`update agent_settings set ${sql(row)} where id = 1`
   },
 

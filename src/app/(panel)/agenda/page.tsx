@@ -6,6 +6,7 @@ import { NewAppointmentButton } from "@/components/agenda/new-appointment-button
 import { buttonVariants } from "@/components/ui/button"
 import { getAgenda } from "@/lib/data/queries"
 import { now } from "@/lib/data/repo"
+import { describeShopHours } from "@/lib/domain/hours"
 import { addDays, dayKey, formatDayLong, WEEKDAY_SHORT, weekday } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
@@ -104,7 +105,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
           <div className="panel grid place-items-center px-6 py-16 text-center">
             <p className="font-display text-[20px] text-ivory">Cerrado</p>
             <p className="mt-2 max-w-sm text-[14px] text-ivory-2">
-              Virex atiende de martes a sábado de 11 a 20. El agente igual responde y agenda para los días hábiles.
+              Horario de Virex: {describeShopHours()}. El agente igual responde y agenda para los días hábiles.
             </p>
             <Link href={`/agenda?dia=${addDays(d.day, 1)}`} className={cn(buttonVariants({ variant: "outline" }), "mt-5")}>
               Ver el día siguiente

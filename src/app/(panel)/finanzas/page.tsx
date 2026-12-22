@@ -11,6 +11,7 @@ import { now } from "@/lib/data/repo"
 import { delta, formatARS, formatNumber, METHOD_LABEL, METHODS, pct } from "@/lib/money"
 import { addDays, addMonths, dayKey, formatMonth, formatWeekRange, monthKey, WEEKDAY_SHORT, weekday, weekStart } from "@/lib/time"
 import { cn } from "@/lib/utils"
+import { shopHours } from "@/lib/domain/hours"
 import { isOpen } from "@/lib/domain/slots"
 import type { AppointmentSource, ExpenseCategory } from "@/lib/domain/types"
 
@@ -49,7 +50,9 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
     const wd = weekday(row.day)
     byWeekday.set(wd, [...(byWeekday.get(wd) ?? []), row.total])
   }
-  const weekdayData = [2, 3, 4, 5, 6].map((wd) => {
+  // Los días que abre el local según Ajustes, de lunes a domingo.
+  const openDays = [...shopHours().days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+  const weekdayData = openDays.map((wd) => {
     const values = byWeekday.get(wd) ?? []
     return { label: WEEKDAY_SHORT[wd], avg: values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : 0 }
   })

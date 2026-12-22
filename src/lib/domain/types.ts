@@ -280,6 +280,4 @@ export interface AgentSettings {
   }
   /** Reglas del dueño en lenguaje natural. Van al system prompt. */
   rules: string[]
-  /** Mensaje fuera de horario (el agente igual puede agendar). */
-  afterHoursNote: string
 }
