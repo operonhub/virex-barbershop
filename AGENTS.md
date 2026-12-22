@@ -218,6 +218,9 @@ public/intro-boot.js        Decide antes del primer pintado si corre la intro.
   el código. Regla para cualquier agente nuevo: nada queda a interpretación del modelo.
 - Herramientas definidas una vez en JSON Schema (`tools.ts`). **El modelo propone, el código decide:** cada herramienta
   revalida permisos, horario libre y que el turno sea del cliente que escribe.
+- **Un pedido de turno común no se deriva sin mirar la agenda:** `isPlainSlotRequest` (`slot-request.ts`) frena el
+  primer `derivar_a_humano` si el cliente sólo pregunta por un turno y no se usó ninguna herramienta. Si el modelo
+  insiste, pasa: ante la duda gana la persona. Quejas, claritos, señas y "quiero hablar con alguien" derivan directo.
 - Si el agente falla (sin clave, error, rechazo), la conversación pasa a humano y se marca
   en rojo. Nunca un cliente sin respuesta y sin nadie avisado.
 - **Pendiente de definir con el cliente:** `shouldHandOff` en `src/lib/agent/handoff.ts`

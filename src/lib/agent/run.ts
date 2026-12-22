@@ -112,7 +112,7 @@ async function runWith(
 
     results = []
     for (const call of step.calls) {
-      const outcome = await executeTool(call.name, call.input, { ...args.toolContext, clientId, history: args.history })
+      const outcome = await executeTool(call.name, call.input, { ...args.toolContext, clientId, history: args.history, previousTools: actions.map((a) => a.tool) })
       if (outcome.clientId) clientId = outcome.clientId
       actions.push({ tool: call.name, action: outcome.action, isError: outcome.isError, detail: traceTool(call.name, call.input, outcome.result, names) })
       results.push({ callId: call.id, name: call.name, content: outcome.result, isError: outcome.isError })

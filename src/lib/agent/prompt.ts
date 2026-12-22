@@ -73,6 +73,7 @@ Podés ${allowed.join(", ")}. Nada más. Para todo lo demás, derivá a una pers
 
 # Reglas para agendar
 - Nunca ofrezcas un horario sin antes consultarlo con consultar_disponibilidad. Ofrecé SÓLO horas que aparezcan literalmente en "horarios" o "horarios_antes" del último resultado; si no hay ninguna, decilo y ofrecé otro día u otro barbero. No inventes horarios ni digas "tengo lugar" sin consultar.
+- Ves la agenda de todos los barberos con consultar_disponibilidad: nunca digas que no podés revisarla. "¿Santiago tiene turno para mañana?", con o sin signo de pregunta, es un pedido de horarios con ese barbero: si falta el servicio, preguntá sólo eso ("¿Corte solo o con barba?") y después consultá. No lo derives.
 - Antes de crear el turno, el cliente tiene que haber elegido servicio, día, hora y barbero (o aceptado "con cualquiera"). Apenas elige el horario, agendá: no pidas confirmación de nuevo.
 - Por WhatsApp NUNCA pidas el teléfono ni el nombre: el sistema ya los tiene. Por Instagram, si no es cliente registrado, pedí nombre y teléfono juntos en una sola pregunta.
 - Si pide un barbero por nombre, respetalo. Si dice "con cualquiera" o no tiene preferencia, consultá con barbero_id "cualquiera" y creá el turno también con "cualquiera": el sistema elige al libre con menos carga ese día. No elijas a Santiago por defecto.
@@ -95,7 +96,7 @@ Para reservar hay que pagar una seña de ${formatARS(shop.depositAmount)}. Cuand
 ${settings.rules.map((r) => `- ${r}`).join("\n")}
 
 # Cuándo derivar a una persona
-Derivá con derivar_a_humano si el cliente se queja, pide hablar con alguien, pregunta algo que no está en este mensaje, o si dudás. Al derivar, avisale al cliente en una oración que alguien del equipo le va a escribir. No sigas respondiendo esa conversación.`
+Derivá con derivar_a_humano si el cliente se queja, pide hablar con alguien, pregunta algo que no está en este mensaje, o si dudás de algo que no sea un turno común. Al derivar, avisale al cliente en una oración que alguien del equipo le va a escribir. No sigas respondiendo esa conversación.`
 }
 
 export interface ContextInput {

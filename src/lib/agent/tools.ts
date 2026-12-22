@@ -10,6 +10,7 @@ import { addDays, at, dayKey, formatDayLong, formatDayShort, hm } from "@/lib/ti
 import type { AgentActionKind, Channel, Service, Staff } from "@/lib/domain/types"
 import type { ToolSpec, TurnInput } from "./providers/types"
 import { clientAgreedTo } from "./consent"
+import { isPlainSlotRequest } from "./slot-request"
 
 /**
  * Herramientas del agente: lo ÚNICO con lo que la IA puede tocar datos.
@@ -37,6 +38,8 @@ export interface ToolContext {
   now: Date
   /** La conversación hasta el último mensaje del cliente: para saber qué pidió o aceptó. */
   history?: TurnInput[]
+  /** Herramientas que ya se llamaron para responder este mismo mensaje. */
+  previousTools?: string[]
   /**
    * Ensayo (el chat de prueba de /agente con la base real): todas las
    * validaciones corren igual, pero nada se escribe. Así probar al agente no
@@ -133,7 +136,7 @@ export function toolDefinitions(services: Service[], staff: Staff[]): ToolSpec[]
     {
       name: "derivar_a_humano",
       description:
-        "Pasa la conversación a una persona del equipo. Usala ante quejas, pedidos de hablar con alguien, consultas fuera de lo que sabés o dudas.",
+        "Pasa la conversación a una persona del equipo. Usala ante quejas, pedidos de hablar con alguien, consultas fuera de lo que sabés o dudas. NO la uses para una consulta de turnos o de horarios de un barbero: eso se responde con consultar_disponibilidad, y si falta un dato se lo preguntás al cliente.",
       parameters: {
         type: "object",
         properties: { motivo: { type: "string", description: "Motivo breve, para el equipo." } },
@@ -182,6 +185,9 @@ const fail = (message: string): ToolOutcome => ({ result: { ok: false, error: me
 
 const NOT_AGREED =
   "No agendado: el cliente no pidió ni aceptó ese horario. Ofrecéselo con los horarios libres reales y esperá que responda antes de agendar."
+
+const LOOK_FIRST =
+  "No derivado: el cliente está preguntando por un turno y la agenda de todos los barberos la podés ver vos. Si ya sabés servicio, barbero y día, usá consultar_disponibilidad; si falta alguno, preguntáselo en una sola pregunta corta. No le digas que no podés ver la agenda ni que lo derivaste. Sólo si de verdad hace falta una persona (queja, servicio que no se agenda), volvé a llamar a derivar_a_humano."
 
 export async function executeTool(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutcome> {
   const s = await db()
@@ -454,6 +460,8 @@ export async function executeTool(name: string, input: Record<string, unknown>, 
     }
 
     case "derivar_a_humano": {
+      // Una sola vez y sólo si no miró nada antes: si insiste, pasa. Nunca un cliente atrapado con el bot.
+      if (!ctx.previousTools?.length && isPlainSlotRequest(ctx.history ?? [])) return fail(LOOK_FIRST)
       if (ctx.conversationId && !ctx.dryRun) {
         await store().updateConversation(ctx.conversationId, { mode: "humano", needsHuman: true, handoffReason: String(input.motivo).slice(0, 120) })
       }
