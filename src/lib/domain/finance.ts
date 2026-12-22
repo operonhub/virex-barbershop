@@ -190,6 +190,46 @@ export function dailySeries(payments: Payment[], days: string[]) {
   return days.map((day) => ({ day, total: totals.get(day) ?? 0 }))
 }
 
+/* ── Lo que le queda a la casa ── */
+
+export interface HouseResult {
+  /** Comisiones y propinas de los empleados (lo devengado, haya o no cobrado). */
+  payroll: number
+  /** Gastos del local, con los vales y pagos a dueños adentro. Sin lo que se le dio a un empleado. */
+  operatingExpenses: number
+  /** Cuánto de `operatingExpenses` son vales y pagos a dueños. */
+  ownerAdvances: number
+  /** Ingresos − sueldos devengados − gastos del local: lo que le queda a la casa. */
+  result: number
+}
+
+/**
+ * Lo que le queda a la casa en un período. La MISMA cuenta para la semana y el mes: recibe los
+ * cobros y gastos ya filtrados.
+ *
+ * Es gasto del local todo lo que sale, incluidos los vales de los dueños (decisión del cliente,
+ * 22/12). La única excepción es el vale o el pago a un empleado con comisión: es plata a cuenta de
+ * esa comisión, que ya se resta entera en `payroll`; sumarlo también acá lo contaría dos veces.
+ *
+ * El historial del Excel no lleva comisión calculada: lo que se le pagó a cada uno ya está
+ * importado como gasto ("sueldos", sin nombre).
+ */
+export function houseResult(payments: Payment[], expenses: Expense[], staff: Staff[]): HouseResult {
+  const employees = staff.filter((s) => s.commissionPct > 0)
+  const employeeIds = new Set(employees.map((s) => s.id))
+  const ownerIds = new Set(staff.filter((s) => s.commissionPct === 0).map((s) => s.id))
+  const sum = (list: Expense[]) => list.reduce((s, e) => s + e.amount, 0)
+
+  const payroll = staffBreakdown(payments.filter((p) => !p.imported), employees).reduce((s, l) => s + l.payout, 0)
+  const operatingExpenses = sum(expenses.filter((e) => !(e.staffId && employeeIds.has(e.staffId))))
+  return {
+    payroll,
+    operatingExpenses,
+    ownerAdvances: sum(expenses.filter((e) => e.staffId && ownerIds.has(e.staffId))),
+    result: summarizePayments(payments).gross - payroll - operatingExpenses,
+  }
+}
+
 /* ── Cierre de la semana ── */
 
 export interface WeekStaffLine {
@@ -209,7 +249,7 @@ export interface WeekStaffLine {
   balance: number
 }
 
-export interface WeekClosing {
+export interface WeekClosing extends HouseResult {
   days: { day: string; income: number; expenses: number }[]
   income: number
   /** Servicios + productos (sin propinas). */
@@ -218,14 +258,6 @@ export interface WeekClosing {
   /** Bebidas, productos y lo demás que no es un corte. */
   products: number
   staffLines: WeekStaffLine[]
-  /** Comisiones y propinas de los empleados (lo devengado, haya o no cobrado). */
-  payroll: number
-  /** Gastos del local: todo menos vales y pagos a barberos. */
-  operatingExpenses: number
-  /** Vales entregados a dueños (retiros). */
-  ownerAdvances: number
-  /** Ingresos − sueldos devengados − gastos del local: lo que le queda a la casa. */
-  result: number
 }
 
 /**
@@ -234,7 +266,7 @@ export interface WeekClosing {
  * "semanal neto"), pero calculado con los cobros del panel.
  *
  * Los dueños (comisión 0) no cobran comisión: lo que facturan es de la casa.
- * Sus vales cuentan como retiros, no como gasto del local.
+ * Sus vales cuentan como gasto del local (ver `houseResult`).
  */
 export function weekClosing(payments: Payment[], expenses: Expense[], staff: Staff[], days: string[]): WeekClosing {
   const inWeek = payments.filter((p) => days.includes(dayKey(p.paidAt)))
@@ -261,14 +293,6 @@ export function weekClosing(payments: Payment[], expenses: Expense[], staff: Sta
     }
   })
 
-  const staffIds = new Set(staff.map((s) => s.id))
-  const owners = new Set(staff.filter((s) => s.commissionPct === 0).map((s) => s.id))
-  const payroll = staffLines.filter((l) => l.staff.commissionPct > 0).reduce((s, l) => s + l.commission + l.tips, 0)
-  const operatingExpenses = expWeek
-    .filter((e) => !(e.staffId && staffIds.has(e.staffId)) && e.category !== "vale")
-    .reduce((s, e) => s + e.amount, 0)
-  const ownerAdvances = expWeek.filter((e) => e.category === "vale" && e.staffId && owners.has(e.staffId)).reduce((s, e) => s + e.amount, 0)
-
   return {
     days: days.map((day) => ({
       day,
@@ -280,9 +304,6 @@ export function weekClosing(payments: Payment[], expenses: Expense[], staff: Sta
     tips: money.tips,
     products: money.products,
     staffLines,
-    payroll,
-    operatingExpenses,
-    ownerAdvances,
-    result: money.gross - payroll - operatingExpenses,
+    ...houseResult(inWeek, expWeek, staff),
   }
 }

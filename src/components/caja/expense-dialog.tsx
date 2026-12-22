@@ -21,8 +21,8 @@ const CATEGORIES: { id: ExpenseCategory; label: string }[] = [
 
 /**
  * Cargar un gasto. Un **vale** (adelanto a un barbero o a un dueño) y un
- * **pago de sueldo** llevan el nombre de a quién se le dio: es lo que después
- * resta del cierre de su semana en Finanzas.
+ * **pago de sueldo** llevan el nombre de a quién se le dio. A un empleado le
+ * resta de su "A pagar"; a un dueño le cuenta como gasto del local (`houseResult`).
  */
 export function ExpenseDialog({
   open,
@@ -72,7 +72,11 @@ export function ExpenseDialog({
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle className="font-display text-[20px]">{category === "vale" ? "Cargar vale" : "Cargar gasto"}</DialogTitle>
-          <DialogDescription className="text-ivory-3">Lo que sale de la caja: insumos, un arreglo, la luz, un vale.</DialogDescription>
+          <DialogDescription className="text-ivory-3">
+            {category === "vale"
+              ? "A un empleado se le descuenta de lo que hay que pagarle. A un dueño cuenta como gasto del local."
+              : "Lo que sale de la caja: insumos, un arreglo, la luz, un vale."}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-4 gap-1.5">

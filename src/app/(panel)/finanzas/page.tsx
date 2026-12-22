@@ -115,8 +115,12 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
           </p>
 
           <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-line pt-5 xl:mt-auto">
-            <Figure label="Gastos" value={formatARS(d.expensesTotal)} />
-            <Figure label="Resultado" value={formatARS(d.net)} tone={d.net >= 0 ? "ok" : "danger"} />
+            <Figure label="Sueldos y propinas" value={formatARS(d.house.payroll)} />
+            <Figure label="Gastos del local" value={formatARS(d.house.operatingExpenses)} />
+            <div className="col-span-2">
+              <Figure label="Le queda a la casa" value={formatARS(d.house.result)} tone={d.house.result >= 0 ? "ok" : "danger"} />
+              <p className="mt-0.5 text-[11.5px] text-ivory-3">ingresos − sueldos − gastos</p>
+            </div>
             <Figure label="Ticket promedio" value={formatARS(d.money.avgTicket)} />
             <Figure label="Propinas" value={formatARS(d.money.tips)} />
           </dl>
@@ -184,6 +188,12 @@ export default async function FinanzasPage({ searchParams }: PageProps<"/finanza
 
         <Panel title="Gastos" action={<span className="num text-[12px] text-ivory-3">{formatARS(d.expensesPrevTotal)} el mes anterior</span>}>
           <BarList rows={expenseRows.map(([k, v]) => ({ label: EXPENSE_LABEL[k], value: v }))} max={Math.max(...expenseRows.map(([, v]) => v), 1)} />
+          {d.expensesTotal > d.house.operatingExpenses && (
+            <p className="mt-4 text-[12px] text-ivory-3">
+              Acá está todo lo que salió: {formatARS(d.expensesTotal)}. De eso, {formatARS(d.expensesTotal - d.house.operatingExpenses)} fueron
+              vales y pagos a empleados, que ya se descuentan en &quot;Sueldos y propinas&quot;.
+            </p>
+          )}
         </Panel>
       </div>
     </PageBody>

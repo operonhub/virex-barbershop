@@ -13,6 +13,7 @@ import {
   paymentsOnDay,
   serviceBreakdown,
   sourceBreakdown,
+  houseResult,
   staffBreakdown,
   summarizePayments,
   weekClosing,
@@ -310,7 +311,8 @@ export async function getFinanzas(month: string) {
     expensesTotal: expTotal,
     expensesPrevTotal: expPrev.reduce((sum, e) => sum + e.amount, 0),
     expensesByCategory: expensesByCategory(exp),
-    net: money.gross - expTotal,
+    /** Misma cuenta que el cierre de la semana. */
+    house: houseResult(pay, exp, s.staff),
     daily: dailySeries(pay, days).map((d, i) => ({
       ...d,
       prev: dailySeries(payPrev, prevDays)[i]?.total ?? 0,

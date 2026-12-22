@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { serviceBreakdown, sourceBreakdown, staffBreakdown, summarizePayments, weekClosing } from "./finance"
+import { houseResult, serviceBreakdown, sourceBreakdown, staffBreakdown, summarizePayments, weekClosing } from "./finance"
 import type { Appointment, Expense, Payment, Service, Staff } from "./types"
 
 const staff: Staff[] = [{ id: "st1", name: "Sebastián", role: "barbero", commissionPct: 50, active: true, skipsServiceIds: [] }]
@@ -113,15 +113,41 @@ describe("cierre de la semana", () => {
     expect(nemo.balance).toBe(20000 + 2000 - 5000 - 3000)
   })
 
-  it("al dueño no se le liquida comisión y sus vales son retiros, no gasto del local", () => {
+  it("al dueño no se le liquida comisión y sus vales son gasto del local", () => {
     const pays = [corte({ staffId: "du" })]
     const exps = [gasto({ category: "vale", staffId: "du", amount: 4000 }), gasto({ category: "insumos", amount: 6000 })]
     const w = weekClosing(pays, exps, team, days)
     expect(w.staffLines.find((l) => l.staff.id === "du")!.balance).toBe(0)
     expect(w.payroll).toBe(0)
     expect(w.ownerAdvances).toBe(4000)
-    expect(w.operatingExpenses).toBe(6000)
-    expect(w.result).toBe(20000 - 6000)
+    expect(w.operatingExpenses).toBe(6000 + 4000)
+    expect(w.result).toBe(20000 - 6000 - 4000)
+  })
+
+  it("a un dueño le da igual si se cargó como vale o como sueldo: resta lo mismo", () => {
+    const como = (category: Expense["category"]) => weekClosing([corte({ staffId: "du" })], [gasto({ category, staffId: "du", amount: 4000 })], team, days)
+    expect(como("vale").result).toBe(16000)
+    expect(como("sueldos").result).toBe(16000)
+  })
+
+  it("el vale de un empleado no se cuenta dos veces: ya está en su comisión", () => {
+    const sin = weekClosing([corte({})], [], team, days)
+    const con = weekClosing([corte({})], [gasto({ category: "vale", staffId: "ne", amount: 5000 })], team, days)
+    expect(con.operatingExpenses).toBe(0)
+    expect(con.result).toBe(sin.result)
+    expect(con.staffLines.find((l) => l.staff.id === "ne")!.balance).toBe(10000 - 5000)
+  })
+
+  it("semana y mes hacen la misma cuenta", () => {
+    const pays = [corte({ tip: 1000, amount: 21000 }), corte({ staffId: "du" })]
+    const exps = [gasto({ category: "vale", staffId: "du", amount: 4000 }), gasto({ category: "vale", staffId: "ne", amount: 5000 }), gasto({ amount: 6000 })]
+    expect(weekClosing(pays, exps, team, days)).toMatchObject(houseResult(pays, exps, team))
+    expect(houseResult(pays, exps, team)).toEqual({ payroll: 11000, operatingExpenses: 10000, ownerAdvances: 4000, result: 41000 - 11000 - 10000 })
+  })
+
+  it("en el historial del Excel no suma la comisión: ya está importada como gasto", () => {
+    const h = houseResult([corte({ imported: true })], [gasto({ category: "sueldos", amount: 10000, imported: true })], team)
+    expect(h).toMatchObject({ payroll: 0, operatingExpenses: 10000, result: 10000 })
   })
 
   it("la bebida es de la casa: no paga comisión al barbero", () => {

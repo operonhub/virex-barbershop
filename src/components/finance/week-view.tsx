@@ -28,7 +28,7 @@ export function WeekView({ d, expenses, staff, today }: { d: WeekClosing; expens
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-line pt-5 sm:grid-cols-4 xl:border-t-0 xl:pt-0">
           <Figure label="Sueldos y propinas" value={formatARS(d.payroll)} hint="comisión de los barberos" />
-          <Figure label="Gastos del local" value={formatARS(d.operatingExpenses)} hint="sin vales ni sueldos" />
+          <Figure label="Gastos del local" value={formatARS(d.operatingExpenses)} hint={d.ownerAdvances > 0 ? `con ${formatARS(d.ownerAdvances)} de vales y pagos a dueños` : "sin sueldos"} />
           <Figure label="Bebidas y productos" value={formatARS(d.products)} hint="son de la casa" />
           <Figure label="Le queda a la casa" value={formatARS(d.result)} tone={d.result >= 0 ? "ok" : "danger"} hint="ingresos − sueldos − gastos" />
         </dl>
@@ -75,8 +75,8 @@ export function WeekView({ d, expenses, staff, today }: { d: WeekClosing; expens
             </table>
           </div>
           <p className="px-5 pt-3 pb-3 text-[12px] text-ivory-3">
-            A pagar = comisión + propinas − vales − pagos ya hechos. Los dueños no cobran comisión: lo que facturan queda en la casa
-            {d.ownerAdvances > 0 && <>, y sus vales de esta semana ({formatARS(d.ownerAdvances)}) son retiros</>}.
+            A pagar = comisión + propinas − vales − pagos ya hechos. Los dueños no cobran comisión: lo que facturan queda en la casa,
+            {" "}y sus vales cuentan como gasto del local.
           </p>
         </Panel>
       </div>

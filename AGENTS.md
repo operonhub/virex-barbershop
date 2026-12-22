@@ -184,6 +184,8 @@ public/intro-boot.js        Decide antes del primer pintado si corre la intro.
   (`removableStamp`), nunca un corte cobrado.
 - **Dueños:** rol `dueno` con comisión 0 (interruptor "Es dueño" en Ajustes → Equipo). Las finanzas
   los tratan aparte: no cobran comisión ni tienen "a pagar"; su facturación queda en la casa.
+  Sus vales y pagos cuentan como **gasto del local** (decisión del cliente, 22/12). Los de un empleado
+  no: son a cuenta de su comisión, que ya se resta entera. Semana y Mes usan la misma cuenta, `houseResult`.
 - **"Ahora" sale de `now()` de `repo.ts`:** con la base es la hora real; en la demo, con el
   local cerrado, simula el último día hábil a las 16:40 (`demoClock`). No usar `new Date()` para
   cuentas relativas al presente.
